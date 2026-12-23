@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>期末評語產生器</title>
+<meta name="claude:search" content="給老師用的期末評語生成器，三欄式工作台：左邊是全班名單與完成進度，中間點選學習態度、同儕互動、生活常規、個人亮點、期許建議等特質膠囊，右邊是像成績單評語欄的編輯卡片，可調語氣、字數範圍並一鍵複製。支援導師評語與國語、數學等分科，可管理多個班級，匯入 Excel、Word 名單與學校評語代碼庫，用 AI 寫出每位學生不同的評語。米白紙張底色、森林綠主色，像手帳文具。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--paper:light-dark(#F9F7F2,#1c1b18);--card:light-dark(#FFFFFF,#262520);--line:light-dark(#E6E2D8,#3b382f);--ink:light-dark(#2d2b26,#ece8de);--mute:light-dark(#7a7468,#a7a194);--green:light-dark(#2E5A44,#86c4a2);--gbtn:light-dark(#2E5A44,#3d765a);--gsoft:light-dark(#e8f0eb,#24372d);--peach:#F4A261;--pbg:light-dark(#fdf0e4,#43301f);--pink:light-dark(#9b5117,#f5be8e);--mist:#6B9AC4;--mbg:light-dark(#e9f0f7,#223140);--mink:light-dark(#335d84,#a9c7e3);--shadow:0 1px 2px rgb(60 50 30/.06),0 6px 20px rgb(60 50 30/.07)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);white-space:nowrap}
+button:hover{border-color:color-mix(in srgb,var(--green) 40%,var(--line))}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.pri{background:var(--gbtn);border-color:var(--gbtn);color:#fff;font-weight:700}
+.pri:hover{filter:brightness(1.08)}
+.ghost{border-color:transparent;background:none;color:var(--mute)}
+select,input[type=text],input[type=number]{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+ <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+ <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></symbol>
+ <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></symbol>
+ <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+ <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/></symbol>
+ <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></symbol>
+ <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h8V3"/><rect x="8" y="13" width="8" height="6"/></symbol>
+ <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+ <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+ <symbol id="i-wand" viewBox="0 0 24 24"><path d="m15 4 5 5L8 21H3v-5z"/><path d="M13 6l5 5"/></symbol>
+</svg>
+
+<style>
+.top{background:var(--card);border-bottom:1px solid var(--line)}
+.top .in{max-width:1600px;margin:0 auto;padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.brand{display:flex;align-items:center;gap:10px;margin-inline-end:auto}
+.brand .mark{width:40px;height:40px;border-radius:12px;background:var(--gbtn);color:#fff;display:grid;place-items:center}
+.brand .mark .i{width:22px;height:22px}
+.brand h1{font-size:20px;line-height:1.2;margin:0;font-weight:700}
+.brand p{margin:0;font-size:13px;color:var(--mute)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.opts label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.opts select{font-size:15px;color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+<header class="top">
+ <div class="in">
+  <div class="brand"><span class="mark"><svg class="i"><use href="#i-pen"/></svg></span><div><h1>期末評語生成器</h1><p id="sub">點選特質，自動組合成流暢評語</p></div></div>
+  <div class="opts">
+   <label>科目<select id="subject"></select></label>
+   <label>年級<select id="grade"><option>國小低年級</option><option>國小中年級</option><option>國小高年級</option><option>國中</option><option>高中</option></select></label>
+   <label>稱呼<select id="person"><option value="you">你（給學生）</option><option value="kid">孩子（給家長）</option><option value="name">姓名（第三人稱）</option></select></label>
+   <label>撰寫<select id="mode"><option value="ai">AI 潤飾</option><option value="tpl">快速範本</option></select></label>
+  </div>
+  <div class="acts">
+   <button id="backupBtn"><svg class="i"><use href="#i-save"/></svg>備份</button>
+   <button id="bankBtn"><svg class="i"><use href="#i-book"/></svg>評語庫</button>
+   <button id="copyAll"><svg class="i"><use href="#i-copy"/></svg>複製本科</button>
+   <button id="copyEvery"><svg class="i"><use href="#i-table"/></svg>各科總表</button>
+   <button class="pri" id="genAll"><svg class="i"><use href="#i-spark"/></svg>全班產生</button>
+  </div>
+ </div>
+ <div id="prog" style="height:3px;width:0;background:var(--peach);transition:width .3s"></div>
+</header>
+
+<style>
+.work{max-width:1600px;margin:0 auto;padding:16px 20px 40px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.work{grid-template-columns:240px minmax(0,1fr)}.ed{grid-column:2}}
+@media(min-width:1180px){.work{grid-template-columns:250px minmax(0,1.05fr) minmax(0,1fr);height:calc(100dvh - var(--hh,74px));padding-bottom:16px}.work>*{overflow:auto;max-height:100%}.ed{grid-column:auto}}
+.col{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.col h2{font-size:15px;margin:0;font-weight:700}
+.ch{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:14px 16px 10px}
+.ch small{color:var(--mute);font-size:13px;font-weight:400}
+</style>
+<main class="work" id="work">
+
+<style>
+.roster{display:flex;flex-direction:column}
+.clsbar{display:flex;gap:6px;padding:14px 16px 0}
+.clsbar select{flex:1;font-weight:700;color:var(--green);background:var(--gsoft);border-color:transparent}
+.clsbar button{padding:0;width:40px}
+.pbar{margin:0 16px;height:6px;border-radius:3px;background:var(--gsoft);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--green);transition:width .3s}
+.rtools{display:flex;gap:6px;padding:12px 16px;flex-wrap:wrap}
+.rtools button{flex:1;min-height:36px;padding:0 8px;font-size:14px}
+#sampleNote{margin:0 16px 8px;font-size:13px;color:var(--pink);background:var(--pbg);border-radius:8px;padding:6px 10px}
+#roster{list-style:none;margin:0;padding:4px 8px;flex:1;overflow:auto;max-height:420px}
+@media(min-width:1180px){#roster{max-height:none}}
+.stu{width:100%;justify-content:flex-start;border:0;background:none;min-height:40px;padding:0 10px;gap:10px;border-radius:10px;font-size:15px}
+.stu:hover{background:var(--paper)}
+.stu.on{background:var(--gsoft);color:var(--green);font-weight:700}
+.stu .seat{width:2em;text-align:end;color:var(--mute);font-variant-numeric:tabular-nums;font-size:13px}
+.stu .nm{flex:1;text-align:start;overflow:hidden;text-overflow:ellipsis}
+.dot{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--line);flex:none}
+.dot.done{background:var(--green);border-color:var(--green)}
+.dot.part{background:var(--peach);border-color:var(--peach)}
+.keys span{white-space:nowrap}
+.keys{margin:0;padding:10px 16px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--mute);display:grid;gap:3px}
+kbd{font-family:inherit;font-size:12px;line-height:1;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:2px 5px;background:var(--paper);color:var(--ink)}
+</style>
+<aside class="col roster" aria-label="學生名單">
+ <div class="clsbar"><select id="cls" aria-label="切換班級"></select><button id="clsAdd" aria-label="新增班級" title="新增班級"><svg class="i"><use href="#i-plus"/></svg></button><button id="clsEdit" aria-label="班級名稱與刪除" title="班級設定"><svg class="i"><use href="#i-pen"/></svg></button></div>
+ <div class="ch"><h2>學生名單</h2><small id="pcount"></small></div>
+ <div class="pbar"><i id="pfill" style="width:0"></i></div>
+ <div class="rtools"><button id="add"><svg class="i"><use href="#i-plus"/></svg>新增</button><button id="paste"><svg class="i"><use href="#i-up"/></svg>匯入</button><button id="clear" class="ghost" aria-label="清空名單"><svg class="i"><use href="#i-trash"/></svg></button></div>
+ <p id="sampleNote">這是範例班級。按「匯入」選你的名單檔，可一次選多個檔案，一個檔案建一個班級。</p>
+ <ul id="roster"></ul>
+ <p class="keys"><span><kbd>Alt</kbd> + <kbd>↓</kbd> 下一位　<kbd>Alt</kbd> + <kbd>↑</kbd> 上一位</span><span><kbd>Ctrl</kbd> + <kbd>Enter</kbd> 產生評語</span></p>
+</aside>
+
+<style>
+.tags{padding-bottom:16px}
+.tags .ch h2{font-size:17px}
+.hint{margin:0 16px 6px;font-size:13px;color:var(--mute)}
+.grp{padding:12px 16px 4px}
+.grp h3{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--mute);display:flex;align-items:center;gap:8px}
+.grp h3::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--peach)}
+.grp.w h3::before{background:var(--mist)}
+.fold{padding:0;margin:8px 16px 0;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.fold summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 12px;border-radius:12px}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary:hover{background:var(--paper)}
+.fold summary h3{margin:0;flex:1}
+.fold .tot{font-size:12px;color:var(--mute)}
+.badge{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--pbg);color:var(--pink)}
+.fold.w .badge{background:var(--mbg);color:var(--mink)}
+.chev{width:16px;height:16px;color:var(--mute);transition:transform .2s}
+.fold[open] .chev{transform:rotate(90deg)}
+.fold .chips{padding:4px 12px 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:36px;border-radius:999px;padding:0 14px;font-size:14px;background:var(--card);border-color:var(--line);white-space:normal;text-align:start;line-height:1.4}
+.chip.long{border-radius:12px;padding:7px 12px;height:auto}
+.chip small{color:var(--mute);font-size:11px;margin-inline-end:4px}
+.chip.on{background:var(--pbg);border-color:var(--peach);color:var(--pink);font-weight:700}
+.grp.w .chip.on,.chip.w.on{background:var(--mbg);border-color:var(--mist);color:var(--mink)}
+.notebox{padding:14px 16px 0}
+.notebox label{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:6px}
+.notebox input{width:100%}
+.empty{padding:40px 24px;text-align:center;color:var(--mute)}
+.empty button{margin-top:12px}
+</style>
+<section class="col tags" id="tags" aria-label="特質標籤"></section>
+
+<style>
+.ed{display:flex;flex-direction:column;gap:12px}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.shead{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px dashed var(--line);background:linear-gradient(var(--card),var(--card)) padding-box}
+.shead .lbl{font-size:12px;color:var(--mute);letter-spacing:.05em}
+.shead input{min-height:36px}
+#eSeat{width:58px;text-align:center}
+#eName{flex:1;font-weight:700;font-size:17px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--paper)}
+.seg button{border:0;min-height:34px;border-radius:8px;background:none;padding:0 12px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--green);font-weight:700;box-shadow:0 1px 3px rgb(0 0 0/.08)}
+.rng{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.rng input{width:64px;min-height:36px;text-align:center;font-size:15px}
+.rng select{min-height:36px;font-size:14px}
+.paper{font-size:16px;margin:0 16px;border:1px solid var(--line);border-radius:12px}
+#eText{display:block;width:100%;min-height:230px;border:0;background-image:repeating-linear-gradient(to bottom,transparent 0 calc(1.8em - 1px),color-mix(in srgb,var(--line) 60%,transparent) calc(1.8em - 1px) 1.8em);background-origin:content-box;background-clip:padding-box;background-attachment:local;background-color:transparent;resize:vertical;padding:12px 14px;font-size:16px;line-height:1.8}
+#eText:focus-visible{outline:none}
+.paper:focus-within{border-color:var(--green)}
+#eText.busy{opacity:.5}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 16px 0;font-size:13px}
+#cnt{font-weight:700;font-variant-numeric:tabular-nums;padding:2px 10px;border-radius:999px;background:var(--gsoft);color:var(--green)}
+#cnt.over{background:var(--pbg);color:var(--pink)}
+#cnt.under{background:var(--mbg);color:var(--mink)}
+#eHint{color:var(--mute)}
+.must{padding:12px 16px 0}
+.must label{display:block;font-size:13px;font-weight:700;color:var(--ink);margin-bottom:6px}
+.must small{font-weight:400;color:var(--mute)}
+#eMust{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:8px 12px;font-size:16px;line-height:1.7;resize:vertical}
+.rew{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px 16px 0}
+.rew span{font-size:13px;color:var(--mute);margin-inline-end:2px}
+.rew button{min-height:34px;padding:0 12px;border-radius:999px;font-size:14px}
+.rew button[data-r=fresh]{border-style:dashed;color:var(--mute)}
+#codes{padding:4px 16px 0;font-size:12px;color:var(--mute);overflow-wrap:anywhere}
+.sfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 16px 16px}
+#copyOne{flex:1 1 180px;min-height:48px;font-size:16px}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);padding:0 16px 14px}
+.chk input{width:18px;height:18px;accent-color:var(--green)}
+.nav{display:flex;gap:8px}
+.nav button{flex:1}
+#status{font-size:13px;color:var(--mute);min-height:1.4em;padding:0 4px}
+</style>
+<section class="ed" aria-label="評語編輯">
+ <div class="sheet">
+  <div class="shead"><span class="lbl" id="eSubj">評語欄</span><input id="eSeat" aria-label="座號" placeholder="座號"><input id="eName" aria-label="姓名" placeholder="姓名"><button class="ghost" id="del" aria-label="刪除這位學生"><svg class="i"><use href="#i-trash"/></svg></button></div>
+  <div class="ctl">
+   <div class="seg" role="group" aria-label="語氣"><button data-tone="親切溫暖">親切溫暖</button><button data-tone="客觀專業">客觀專業</button></div>
+   <div class="rng"><span>字數</span><input type="number" id="lmin" min="5" max="500" aria-label="最少字數"><span>–</span><input type="number" id="lmax" min="5" max="500" aria-label="最多字數"><select id="preset" aria-label="常用字數"><option value="">常用</option><option value="10-20">10–20</option><option value="30-40">30–40</option><option value="50-70">50–70</option><option value="80-120">80–120</option><option value="150-200">150–200</option></select></div>
+  </div>
+  <div class="paper"><textarea id="eText" aria-label="評語內容" placeholder="點選中間的特質標籤，評語會自動組合在這裡；也可以直接輸入。"></textarea></div>
+  <div class="meta"><span id="cnt">0 字</span><span id="eHint"></span></div>
+  <div class="must"><label for="eMust">想加入的話 <small>具體事蹟或老師想說的話，產生時一定會寫進評語</small></label><textarea id="eMust" rows="2" placeholder="例如：謝謝你每天主動幫忙擦黑板；運動會擔任大隊接力最後一棒"></textarea></div>
+  <div class="rew" id="rew"><span>AI 改寫</span><button data-r="swap">換個說法</button><button data-r="warm">更溫暖</button><button data-r="short">更精簡</button><button data-r="concrete">更具體</button><button data-r="hope">加入期許</button><button data-r="fresh">全部重寫</button></div>
+  <div id="codes"></div>
+  <div class="sfoot">
+   <button class="pri" id="copyOne"><svg class="i"><use href="#i-copy"/></svg>一鍵複製</button>
+   <button id="gen"><svg class="i"><use href="#i-wand"/></svg><span id="genT">產生評語</span></button>
+   <button class="ghost" id="undo"><svg class="i"><use href="#i-undo"/></svg>復原</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="autoNext">複製後自動跳到下一位</label>
+ </div>
+ <div class="nav"><button id="prevB"><svg class="i"><use href="#i-prev"/></svg>上一位</button><button id="nextB">下一位<svg class="i"><use href="#i-next"/></svg></button></div>
+ <div id="status" role="status"></div>
+</section>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:rgb(30 25 15/.4);display:none;place-items:center;z-index:30;padding:16px}
+.modal.open{display:grid}
+.box{background:var(--card);border-radius:18px;padding:22px;width:min(600px,100%);max-height:calc(100dvh - 32px);overflow:auto;display:grid;gap:12px;box-shadow:var(--shadow)}
+.box h2{margin:0;font-size:20px}
+.box p{margin:0;font-size:14px;color:var(--mute)}
+.box textarea{width:100%;min-height:200px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px;background:var(--paper)}
+.box .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.box .row input{flex:1}
+.box .to{justify-content:flex-start;align-items:center}
+.tolbl{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.file{display:grid;gap:2px;place-items:center;text-align:center;border:1.5px dashed var(--line);border-radius:12px;padding:18px;cursor:pointer;background:var(--paper)}
+.file.over{border-color:var(--green);background:var(--gsoft)}
+.file b{color:var(--green)}
+.file small{font-size:13px;color:var(--mute)}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.file:focus-within{outline:2px solid var(--green);outline-offset:2px}
+.bl{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px;font-size:14px}
+.bl table{border-collapse:collapse;width:100%}.bl td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.bl td:nth-child(-n+2){white-space:nowrap;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.toast.show{opacity:1}
+</style>
+<div class="modal" id="pm" role="dialog" aria-modal="true" aria-labelledby="pmT">
+ <div class="box">
+  <h2 id="pmT">匯入班級名單</h2>
+  <p>匯入 Excel、Word、CSV 或文字檔，或直接貼上（一行一位：姓名，或「座號 姓名」）。有「座號」「姓名」「備註／事蹟」欄位會自動對應，匯入後可先在下方檢查。</p>
+  <label class="file" id="pmDrop"><input type="file" id="pmFile" multiple accept=".xlsx,.xls,.docx,.doc,.csv,.txt,.tsv"><span><b>選擇檔案</b>　或把檔案拖到這裡</span><small id="pmInfo">支援 Excel、Word（.docx）、CSV、文字檔。一次選多個檔案，會自動一個檔案建一個班級</small></label>
+  <div class="row to"><label class="tolbl">匯入到<select id="pmTo"><option value="cur">目前班級</option><option value="new">新的班級</option></select></label><input type="text" id="pmCls" aria-label="新班級名稱" placeholder="新班級名稱，例如：五年三班"></div>
+  <textarea id="pmText" placeholder="1 王小明&#10;2 林小美&#10;3 陳大同"></textarea>
+  <div class="row"><button id="pmCancel">取消</button><button class="pri" id="pmOk">加入名單</button></div>
+ </div>
+</div>
+<div class="modal" id="cm" role="dialog" aria-modal="true" aria-labelledby="cmT">
+ <div class="box">
+  <h2 id="cmT">清空這個班級的學生？</h2>
+  <p id="cmP">這個班級的學生和各科已寫好的評語都會刪除，無法復原。</p>
+  <div class="row"><button id="cmCancel">取消</button><button class="pri" id="cmOk">清空</button></div>
+ </div>
+</div>
+<div class="modal" id="bm" role="dialog" aria-modal="true" aria-labelledby="bmT">
+ <div class="box">
+  <h2 id="bmT">評語庫</h2>
+  <p>匯入學校成績系統的評語代碼檔（Excel、Word、CSV），格式為「代號、等第（可省略）、評語內文」，好幾組並排也可以。有評語庫的科目，中間欄會改成依等第分組的評語句子，可跨等第勾選，再寫成每位學生專屬的評語。</p>
+  <label class="file" id="bmDrop"><input type="file" id="bmFile" accept=".xlsx,.xls,.docx,.csv,.txt,.tsv"><span><b>選擇評語庫檔案</b>　或拖到這裡</span><small id="bmInfo"></small></label>
+  <div class="bl" id="bmList"></div>
+  <div class="row"><input type="text" id="bmNew" aria-label="新增科目名稱" placeholder="新增科目，例如：本土語、生活"><button id="bmAdd">新增科目</button></div>
+  <div class="row"><button id="bmReset">還原預設</button><button id="bmClear">這科不用評語庫</button><button class="pri" id="bmClose">完成</button></div>
+ </div>
+</div>
+<div class="modal" id="km" role="dialog" aria-modal="true" aria-labelledby="kmT">
+ <div class="box">
+  <h2 id="kmT">新增班級</h2>
+  <p id="kmP">每個班級有自己的名單與各科評語，評語庫和設定共用。</p>
+  <input type="text" id="kmName" aria-label="班級名稱" placeholder="班級名稱，例如：五年三班">
+  <div class="row"><button id="kmDel" class="ghost" style="margin-inline-end:auto">刪除這個班級</button><button id="kmCancel">取消</button><button class="pri" id="kmOk">確定</button></div>
+ </div>
+</div>
+<div class="modal" id="dm" role="dialog" aria-modal="true" aria-labelledby="dmT">
+ <div class="box">
+  <h2 id="dmT">備份與還原</h2>
+  <p>名單、各科評語和評語庫只存在這個瀏覽器裡。換電腦、換瀏覽器，或從 Claude 搬到 GitHub 網址使用時，先在舊的地方「複製備份」，再到新的地方貼上「還原」。</p>
+  <div class="row" style="justify-content:flex-start"><button class="pri" id="dmCopy"><svg class="i"><use href="#i-copy"/></svg>複製備份</button><button id="dmFileOut"><svg class="i"><use href="#i-save"/></svg>下載備份檔</button></div>
+  <label class="file" id="dmDrop"><input type="file" id="dmFile" accept=".json,.txt"><span><b>選擇備份檔</b>　或拖到這裡</span><small id="dmInfo">也可以把複製的備份貼到下方</small></label>
+  <textarea id="dmText" aria-label="貼上備份內容" placeholder="在這裡貼上備份內容"></textarea>
+  <div class="row"><button id="dmCancel">關閉</button><button class="pri" id="dmOk">還原</button></div>
+ </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='finalComments.v1';
+const uid=()=>Math.random().toString(36).slice(2,9);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let S;
+
+const GROUPS=[
+ ['學習態度',['認真專注','主動發問','作業確實','進步明顯','成績優異','喜愛閱讀']],
+ ['同儕互動',['人緣佳','領導力','合群','熱心助人','文靜溫和']],
+ ['生活常規',['有禮貌','負責盡職','誠實正直','遵守規範']],
+ ['個人亮點',['富創意','運動','美術','音樂','寫作','數理']],
+ ['期許建議',['上課分心','作業遲交','粗心','容易急躁','較少發言','字跡潦草','丟三落四']]
+];
+const SUBJ={
+ 國語:[['識字量豐富','朗讀流暢','作文用心','閱讀理解佳'],['錯別字多','閱讀理解待加強']],
+ 數學:[['計算正確','觀念清楚','解題有條理','勇於挑戰難題'],['計算易失誤','應用題待加強']],
+ 英語:[['發音標準','單字記得牢','勇於開口說','聽力佳'],['單字待加強','不敢開口']],
+ 自然:[['觀察細心','實驗操作認真','好奇心強','善於推理'],['實驗時較被動','概念待釐清']],
+ 社會:[['關心時事','理解力佳','善於整理重點','討論踴躍'],['記憶內容待加強','較少參與討論']],
+ 體育:[['運動能力佳','有運動家精神','練習認真','團隊合作佳'],['較不積極參與','體能待加強']],
+ 音樂:[['節奏感好','歌聲動聽','樂器練習認真','欣賞力佳'],['練習較少','上課較被動']],
+ 美術:[['色彩運用佳','構圖有巧思','作品細膩','創意十足'],['作品較少完成','用具常忘帶']],
+ 健康:[['衛生習慣好','觀念正確','願意分享經驗','實踐力強'],['生活習慣待調整','上課參與較少']],
+ 綜合活動:[['樂於分享','積極參與活動','善於合作','反思深刻'],['參與度待提升','分享較少']],
+ 生活:[['觀察細心','樂於探索','表達清楚','動手創作佳'],['參與較被動','作品較少完成']],
+ 資訊:[['操作熟練','邏輯思考佳','自學能力強','作品完整'],['操作待熟練','上課易分心']]
+};
+const HOME='導師評語';
+const SUBJECTS=[HOME,'國語','數學','生活','英語','自然','社會','體育','音樂','美術','健康','綜合活動','資訊'];
+const LV=['優','甲','乙','丙','丁'];
+const WEAKLV=new Set(['丙','丁']);
+const DEFAULT_BANKS={"國語":[{"c":"aa001","l":"優","t":"能從言論判斷是非，並合理應對"},{"c":"aa002","l":"優","t":"能把握說話重點，充分溝通"},{"c":"aa003","l":"優","t":"針對問題，提出自己的意見或看法"},{"c":"aa004","l":"優","t":"能專注聆聽教師指示並作有效互動"},{"c":"aa005","l":"優","t":"能正確聆聽他人發表並歸納重點"},{"c":"aa006","l":"優","t":"能應用閱讀策略，提升閱讀效能"},{"c":"aa007","l":"優","t":"能利用工具書及網路輔助閱讀"},{"c":"aa008","l":"優","t":"筆順正確，字體間架優美。"},{"c":"aa009","l":"優","t":"字體工整美觀，書寫認真。"},{"c":"aa010","l":"優","t":"描寫深刻 文筆生動"},{"c":"aa011","l":"優","t":"構思用心 詞藻優美"},{"c":"ab001","l":"甲","t":"能與人溝通，並表達情意"},{"c":"ab002","l":"甲","t":"用詞正確，語意清晰，主題明確"},{"c":"ab003","l":"甲","t":"與人交談正確、流利"},{"c":"ab004","l":"甲","t":"能聽從教師指示的重點"},{"c":"ab005","l":"甲","t":"能讓他人表達意見但缺少主動回應"},{"c":"ab006","l":"甲","t":"有良好閱讀態度和習慣"},{"c":"ab007","l":"甲","t":"能透過閱讀的內容分享，增進人際互動"},{"c":"ab008","l":"甲","t":"上課用心，作業表現良好。"},{"c":"ab009","l":"甲","t":"能靈活運用生字造詞。"},{"c":"ab010","l":"甲","t":"切合主題 段落分明"},{"c":"ab011","l":"甲","t":"敘述流暢 辭達意暢"},{"c":"ac001","l":"乙","t":"語音清晰，語法待加強"},{"c":"ac002","l":"乙","t":"說話條理性待加強"},{"c":"ac003","l":"乙","t":"能回答問題"},{"c":"ac004","l":"乙","t":"能聆聽出教師表達的部份重點"},{"c":"ac005","l":"乙","t":"不太能感受他人說話時的情緒"},{"c":"ac006","l":"乙","t":"熟習字詞的形音義及句型"},{"c":"ac007","l":"乙","t":"能廣泛閱讀增進文化理解"},{"c":"ac008","l":"乙","t":"能按時完成作業，但須更積極主動"},{"c":"ac009","l":"乙","t":"能掌握書寫方式，需加強從詞語理解字義。"},{"c":"ac010","l":"乙","t":"寫作認真 層次井然"},{"c":"ac011","l":"乙","t":"內容平實 標點正確"},{"c":"ad001","l":"丙","t":"說話語音待加強"},{"c":"ad002","l":"丙","t":"需主動學習充實說話內容"},{"c":"ad003","l":"丙","t":"需養成說話負責的態度"},{"c":"ad004","l":"丙","t":"尚能聆聽教師指示但無法歸納重點"},{"c":"ad005","l":"丙","t":"可多學習尊重他人發言的禮貌"},{"c":"ad006","l":"丙","t":"宜培養廣泛閱讀的興趣與能力"},{"c":"ad007","l":"丙","t":"宜培養閱讀興趣和習慣"},{"c":"ad008","l":"丙","t":"未能熟記國字與用詞，錯別字多。"},{"c":"ad009","l":"丙","t":"筆順錯誤，字詞義辨析有待加強。"},{"c":"ad010","l":"丙","t":"宜把握題旨 多練修辭"},{"c":"ad011","l":"丙","t":"宜多閱讀課外讀物"},{"c":"ae001","l":"丁","t":"發音需加強改進"},{"c":"ae002","l":"丁","t":"需加強說話不偏離主題"},{"c":"ae003","l":"丁","t":"需學習用完整的語句說話"},{"c":"ae004","l":"丁","t":"時常誤解教師表達的正確含意"},{"c":"ae005","l":"丁","t":"聆聽態度不佳 且作不當回應"},{"c":"ae006","l":"丁","t":"宜增強運用工具書及網路輔助閱讀能力"},{"c":"ae007","l":"丁","t":"宜培養閱讀內容的討論能力"},{"c":"ae008","l":"丁","t":"作業經常缺交，學習意願低落，成績表現欠佳。"},{"c":"ae009","l":"丁","t":"寫字態度馬虎、字跡潦草。"},{"c":"ae010","l":"丁","t":"分段不妥 語意不順"},{"c":"ae011","l":"丁","t":"內容貧乏 用詞不當"}],"數學":[{"c":"501","l":"甲","t":"了解解法的優缺點所在"},{"c":"502","l":"甲","t":"已熟悉各類基本運算"},{"c":"503","l":"丙","t":"不能靈活運用各種解題策略"},{"c":"504","l":"乙","t":"可強化其邏輯推理能力。"},{"c":"505","l":"乙","t":"可藉由各類形體的操作活動強化認知能力。"},{"c":"506","l":"乙","t":"在引導下，能察覺生活中與數學相關的情境。"},{"c":"507","l":"甲","t":"在生活中能察覺與數學相關的情境，並順利解決。"},{"c":"508","l":"甲","t":"知道數學的解法有優點，也有缺點。"},{"c":"509","l":"丙","t":"空間及圖形之基本認知仍不足"},{"c":"510","l":"甲","t":"空間及圖形之認知正確"},{"c":"511","l":"丁","t":"空間及圖形之認知能力不足"},{"c":"512","l":"優","t":"空間及圖形之認知能力佳，並能熟練的操作各類形體。"},{"c":"513","l":"乙","t":"建議可強化對於各類形體的操作活動"},{"c":"514","l":"乙","t":"建議從各類形體的具體操作活動中建立相關概念。"},{"c":"515","l":"優","t":"思考靈活，條理清晰，且勤於思考"},{"c":"516","l":"丙","t":"缺少對於各類量的測量與估測能力"},{"c":"517","l":"丙","t":"缺乏統計圖表之報讀、製作等相關能力。"},{"c":"518","l":"優","t":"能主動涉獵課外數學書刊並深入探討"},{"c":"519","l":"甲","t":"能欣賞生活中的造型之美"},{"c":"520","l":"甲","t":"能根據題意發展出正確的計算式"},{"c":"521","l":"甲","t":"能根據題意發展出正確的計算式，並且能熟練各項運算。"},{"c":"522","l":"乙","t":"能做統計圖表簡單的報讀，應加強製作報表能力"},{"c":"523","l":"優","t":"能將複雜的數據簡化成圖表"},{"c":"524","l":"甲","t":"能報讀統計圖表的內容，並製作簡單圖表。"},{"c":"525","l":"優","t":"能評析解法的優缺點，並提出自己的看法。"},{"c":"526","l":"優","t":"能熟練的報讀統計圖表的內容，並製作相關圖表。"},{"c":"527","l":"優","t":"能熟練的製表及運用統計圖表資料解決生活經驗中的問題。"},{"c":"528","l":"優","t":"能靈活運用各種解題策略"},{"c":"529","l":"乙","t":"部分解題策略較不熟練"},{"c":"530","l":"乙","t":"部分運算要更細心。"},{"c":"531","l":"丙","t":"部分題目無法清楚釐清題意發展出正確的計算式。"},{"c":"532","l":"乙","t":"喜歡研究數學，但反應能力稍差"},{"c":"533","l":"丙","t":"無法知道解決的優缺點"},{"c":"534","l":"丁","t":"無法根據題意發展出正確的計算式"},{"c":"535","l":"丁","t":"無法根據題意發展出正確的計算式，運算能力稍弱"},{"c":"536","l":"丁","t":"無法察覺生活中與數學相關的情境"},{"c":"537","l":"丙","t":"量的表達能力不足"},{"c":"538","l":"優","t":"會分析複雜的問題"},{"c":"539","l":"乙","t":"運算表現稍嫌粗心。"},{"c":"540","l":"丁","t":"運算能力不足。"},{"c":"541","l":"丙","t":"對於各類形體的操作活動能力較弱。"},{"c":"542","l":"丙","t":"對於各類基本運算仍不熟悉"},{"c":"543","l":"丙","t":"對於各類量的測量與估測能力不足"},{"c":"544","l":"乙","t":"對於各類量能正確的測量，但估測能力不足。"},{"c":"545","l":"甲","t":"對於各類量能準確的測量與估測"},{"c":"546","l":"優","t":"對於各類量能熟練且準確的進行測量與估測活動。"},{"c":"547","l":"乙","t":"對於部分解題策略尚不能靈活運用。"},{"c":"548","l":"丁","t":"對數學缺乏興趣，尚待啟發"},{"c":"549","l":"丁","t":"數學學習基礎概念零散，無法做概念間的連結"},{"c":"550","l":"優","t":"邏輯思考能力佳，且能產出多元的解法。"},{"c":"551","l":"優","t":"邏輯推理能力佳。"},{"c":"552","l":"丁","t":"邏輯推演能力不足。"}],"英語":[{"c":"E101","l":"優","t":"發音標準，語調自然流暢"},{"c":"E102","l":"優","t":"能流利朗讀課文及對話"},{"c":"E103","l":"優","t":"單字拼寫正確，能靈活運用句型"},{"c":"E104","l":"優","t":"樂於用英語表達，口語溝通能力佳"},{"c":"E105","l":"優","t":"能聽懂課堂指令並正確回應"},{"c":"E201","l":"甲","t":"能正確念出所學單字與句型"},{"c":"E202","l":"甲","t":"上課專心，能積極參與課堂活動"},{"c":"E203","l":"甲","t":"能完成簡單的英語對話"},{"c":"E204","l":"甲","t":"字母書寫工整，作業認真"},{"c":"E205","l":"甲","t":"能認讀所學字彙並理解意思"},{"c":"E301","l":"乙","t":"能說出部分單字及簡易對話"},{"c":"E302","l":"乙","t":"發音大致正確，語調可再加強"},{"c":"E303","l":"乙","t":"單字記憶尚可，拼寫偶有錯誤"},{"c":"E304","l":"乙","t":"能完成作業，但學習可更主動"},{"c":"E305","l":"乙","t":"聽力理解尚可，宜多聆聽練習"},{"c":"E401","l":"丙","t":"單字記憶不足，宜每天複習"},{"c":"E402","l":"丙","t":"開口說英語的意願較低"},{"c":"E403","l":"丙","t":"聽說能力尚待加強"},{"c":"E404","l":"丙","t":"拼寫錯誤較多，宜多練習"},{"c":"E405","l":"丙","t":"上課較被動，需多鼓勵參與"},{"c":"E501","l":"丁","t":"字母認讀仍不熟練"},{"c":"E502","l":"丁","t":"對英語學習興趣較低，需加強引導"},{"c":"E503","l":"丁","t":"作業常未完成，需家長協助督促"},{"c":"E504","l":"丁","t":"無法完成基本對話，需加強基礎練習"}],"自然":[{"c":"N101","l":"優","t":"觀察細微，能詳實記錄實驗結果"},{"c":"N102","l":"優","t":"能提出問題並設計簡單的實驗驗證"},{"c":"N103","l":"優","t":"科學概念清楚，能應用於生活中"},{"c":"N104","l":"優","t":"實驗操作熟練，步驟正確安全"},{"c":"N105","l":"優","t":"能根據資料推理並說明原因"},{"c":"N201","l":"甲","t":"對自然現象充滿好奇，樂於探究"},{"c":"N202","l":"甲","t":"能依步驟完成實驗並記錄"},{"c":"N203","l":"甲","t":"能與組員合作完成探究活動"},{"c":"N204","l":"甲","t":"能理解課程中的科學概念"},{"c":"N205","l":"甲","t":"習作完整，記錄清楚"},{"c":"N301","l":"乙","t":"能完成實驗，但記錄可更詳細"},{"c":"N302","l":"乙","t":"科學概念大致了解，部分仍需釐清"},{"c":"N303","l":"乙","t":"在引導下能說出實驗結果"},{"c":"N304","l":"乙","t":"能參與分組活動，可再主動一些"},{"c":"N305","l":"乙","t":"觀察能力尚可，宜多留意細節"},{"c":"N401","l":"丙","t":"實驗時較被動，宜主動動手"},{"c":"N402","l":"丙","t":"對科學名詞理解不足"},{"c":"N403","l":"丙","t":"實驗記錄不完整"},{"c":"N404","l":"丙","t":"推理說明能力尚待加強"},{"c":"N405","l":"丙","t":"器材使用需更注意安全"},{"c":"N501","l":"丁","t":"上課參與度低，需加強引導"},{"c":"N502","l":"丁","t":"基本概念不清，需加強複習"},{"c":"N503","l":"丁","t":"習作常未完成"},{"c":"N504","l":"丁","t":"實驗時常未遵守規則"}],"社會":[{"c":"S101","l":"優","t":"能整理重點並清楚說明社會現象"},{"c":"S102","l":"優","t":"關心時事，能提出自己的看法"},{"c":"S103","l":"優","t":"能運用地圖、圖表等資料解決問題"},{"c":"S104","l":"優","t":"討論時能尊重不同意見並理性表達"},{"c":"S105","l":"優","t":"能連結課程內容與生活經驗"},{"c":"S201","l":"甲","t":"能理解課程內容並記住重點"},{"c":"S202","l":"甲","t":"討論踴躍，樂於分享"},{"c":"S203","l":"甲","t":"能完成學習單與習作"},{"c":"S204","l":"甲","t":"對家鄉與社會文化有興趣"},{"c":"S205","l":"甲","t":"能說出課程中的重要概念"},{"c":"S301","l":"乙","t":"能記住部分重點，理解可更深入"},{"c":"S302","l":"乙","t":"在引導下能參與討論"},{"c":"S303","l":"乙","t":"習作大致完成，內容可更完整"},{"c":"S304","l":"乙","t":"能閱讀圖表，但說明能力待加強"},{"c":"S305","l":"乙","t":"學習態度尚可，宜多主動整理筆記"},{"c":"S401","l":"丙","t":"記憶性內容待加強，宜多複習"},{"c":"S402","l":"丙","t":"較少參與課堂討論"},{"c":"S403","l":"丙","t":"對課程內容理解不足"},{"c":"S404","l":"丙","t":"地圖與圖表判讀能力待加強"},{"c":"S501","l":"丁","t":"學習動機較低，需多加鼓勵"},{"c":"S502","l":"丁","t":"作業常未完成"},{"c":"S503","l":"丁","t":"基本概念不清，需加強輔導"}],"生活":[{"c":"L101","l":"優","t":"觀察力敏銳，能發現生活中的有趣現象"},{"c":"L102","l":"優","t":"樂於探索，能提出自己的想法"},{"c":"L103","l":"優","t":"能用多元方式表達自己的感受"},{"c":"L104","l":"優","t":"動手做的能力佳，作品有創意"},{"c":"L105","l":"優","t":"能關懷身邊的人、事、物"},{"c":"L201","l":"甲","t":"上課專心，能參與各項活動"},{"c":"L202","l":"甲","t":"能和同學合作完成任務"},{"c":"L203","l":"甲","t":"能說出自己的觀察與發現"},{"c":"L204","l":"甲","t":"能遵守團體規範"},{"c":"L205","l":"甲","t":"樂於參與唱遊與律動"},{"c":"L301","l":"乙","t":"能參與活動，可再主動表達"},{"c":"L302","l":"乙","t":"能完成作品，細節可再加強"},{"c":"L303","l":"乙","t":"在引導下能說出自己的想法"},{"c":"L304","l":"乙","t":"能與同學相處，可多學習分享"},{"c":"L401","l":"丙","t":"參與活動較被動"},{"c":"L402","l":"丙","t":"作品常未完成"},{"c":"L403","l":"丙","t":"表達自己的想法較困難，需多練習"},{"c":"L404","l":"丙","t":"需多提醒遵守規範"},{"c":"L501","l":"丁","t":"上課常分心，需多引導"},{"c":"L502","l":"丁","t":"與同學相處需學習禮讓"},{"c":"L503","l":"丁","t":"學習用品常未備齊"}],"體育":[{"c":"P101","l":"優","t":"運動能力佳，動作協調靈活"},{"c":"P102","l":"優","t":"具有運動家精神，勝不驕敗不餒"},{"c":"P103","l":"優","t":"技能學習快，能示範動作"},{"c":"P104","l":"優","t":"團隊合作佳，能帶動同學"},{"c":"P105","l":"優","t":"體能優異，耐力表現突出"},{"c":"P201","l":"甲","t":"上課積極參與，練習認真"},{"c":"P202","l":"甲","t":"能正確完成各項動作"},{"c":"P203","l":"甲","t":"遵守遊戲規則，注意運動安全"},{"c":"P204","l":"甲","t":"能與同學合作完成活動"},{"c":"P205","l":"甲","t":"體能表現良好"},{"c":"P301","l":"乙","t":"能參與活動，動作熟練度可再提升"},{"c":"P302","l":"乙","t":"技能表現尚可，宜多練習"},{"c":"P303","l":"乙","t":"體能普通，可多培養運動習慣"},{"c":"P304","l":"乙","t":"在提醒下能遵守規則"},{"c":"P305","l":"乙","t":"團隊活動時可更主動"},{"c":"P401","l":"丙","t":"參與活動較不積極"},{"c":"P402","l":"丙","t":"體能待加強，宜多運動"},{"c":"P403","l":"丙","t":"動作協調性需加強"},{"c":"P404","l":"丙","t":"需更注意運動安全"},{"c":"P501","l":"丁","t":"常不願參與活動，需多鼓勵"},{"c":"P502","l":"丁","t":"未能遵守上課規範"},{"c":"P503","l":"丁","t":"基本動作技能仍不熟練"}],"音樂":[{"c":"M101","l":"優","t":"音感佳，歌聲優美"},{"c":"M102","l":"優","t":"節奏感好，能正確演奏樂器"},{"c":"M103","l":"優","t":"能讀譜並表現樂曲情感"},{"c":"M104","l":"優","t":"樂於表演，舞臺表現自然大方"},{"c":"M105","l":"優","t":"欣賞樂曲時能說出自己的感受"},{"c":"M201","l":"甲","t":"上課專心，能跟著節拍演唱"},{"c":"M202","l":"甲","t":"樂器練習認真，進步明顯"},{"c":"M203","l":"甲","t":"能認識基本樂理與記號"},{"c":"M204","l":"甲","t":"樂於參與合唱與合奏"},{"c":"M205","l":"甲","t":"能安靜專注地欣賞音樂"},{"c":"M301","l":"乙","t":"能完成演唱，音準可再加強"},{"c":"M302","l":"乙","t":"樂器吹奏尚可，宜多練習"},{"c":"M303","l":"乙","t":"讀譜能力尚待熟練"},{"c":"M304","l":"乙","t":"參與表演時可更有自信"},{"c":"M305","l":"乙","t":"節奏掌握大致正確"},{"c":"M401","l":"丙","t":"練習較少，演奏不夠流暢"},{"c":"M402","l":"丙","t":"上課較被動，參與度可提高"},{"c":"M403","l":"丙","t":"節拍掌握需加強"},{"c":"M404","l":"丙","t":"常忘記攜帶樂器或課本"},{"c":"M501","l":"丁","t":"對音樂課興趣較低，需多引導"},{"c":"M502","l":"丁","t":"上課常分心，影響學習"},{"c":"M503","l":"丁","t":"基本樂理與讀譜仍不熟悉"}],"美術":[{"c":"A101","l":"優","t":"色彩運用豐富，畫面富有美感"},{"c":"A102","l":"優","t":"構圖有巧思，創意十足"},{"c":"A103","l":"優","t":"作品細膩完整，表現力強"},{"c":"A104","l":"優","t":"能欣賞作品並說出自己的看法"},{"c":"A105","l":"優","t":"能靈活運用多種媒材創作"},{"c":"A201","l":"甲","t":"創作態度認真，作品完整"},{"c":"A202","l":"甲","t":"能依主題表達自己的想法"},{"c":"A203","l":"甲","t":"工具使用正確，用具整理良好"},{"c":"A204","l":"甲","t":"能與同學合作完成作品"},{"c":"A205","l":"甲","t":"樂於分享創作理念"},{"c":"A301","l":"乙","t":"作品大致完成，細節可再加強"},{"c":"A302","l":"乙","t":"構圖略顯單調，可多嘗試變化"},{"c":"A303","l":"乙","t":"色彩運用尚可，可更大膽表現"},{"c":"A304","l":"乙","t":"創作速度較慢，宜掌握時間"},{"c":"A305","l":"乙","t":"能完成作品，創意可再多發揮"},{"c":"A401","l":"丙","t":"作品常未完成"},{"c":"A402","l":"丙","t":"用具常忘記攜帶"},{"c":"A403","l":"丙","t":"創作態度較草率"},{"c":"A404","l":"丙","t":"對主題的表達不夠清楚"},{"c":"A501","l":"丁","t":"對美術活動興趣較低"},{"c":"A502","l":"丁","t":"上課常未投入創作"},{"c":"A503","l":"丁","t":"工具使用不當，需多提醒"}],"健康":[{"c":"H101","l":"優","t":"衛生習慣良好，能主動維護自身健康"},{"c":"H102","l":"優","t":"健康觀念正確，能應用在生活中"},{"c":"H103","l":"優","t":"能清楚說明健康知識並與人分享"},{"c":"H104","l":"優","t":"飲食均衡，生活作息規律"},{"c":"H105","l":"優","t":"能做出有益健康的正確選擇"},{"c":"H201","l":"甲","t":"能理解課程中的健康知識"},{"c":"H202","l":"甲","t":"上課專心，樂於參與討論"},{"c":"H203","l":"甲","t":"能注意個人衛生"},{"c":"H204","l":"甲","t":"具備基本的安全觀念"},{"c":"H205","l":"甲","t":"習作完成，內容正確"},{"c":"H301","l":"乙","t":"健康觀念大致正確，實踐可更落實"},{"c":"H302","l":"乙","t":"衛生習慣尚可，需偶爾提醒"},{"c":"H303","l":"乙","t":"能參與討論，可更主動發表"},{"c":"H304","l":"乙","t":"部分健康知識仍需加強"},{"c":"H401","l":"丙","t":"生活習慣待調整"},{"c":"H402","l":"丙","t":"上課參與較少"},{"c":"H403","l":"丙","t":"健康知識理解不足"},{"c":"H404","l":"丙","t":"個人衛生需多注意"},{"c":"H501","l":"丁","t":"學習態度消極，需加強引導"},{"c":"H502","l":"丁","t":"作業常未完成"},{"c":"H503","l":"丁","t":"不良生活習慣需家長協助改善"}],"綜合活動":[{"c":"C101","l":"優","t":"能主動參與活動並樂於分享"},{"c":"C102","l":"優","t":"能反思自己的經驗並提出改進方法"},{"c":"C103","l":"優","t":"具有領導能力，能帶領小組完成任務"},{"c":"C104","l":"優","t":"能尊重他人，清楚表達自己的想法"},{"c":"C105","l":"優","t":"服務熱心，樂於幫助他人"},{"c":"C201","l":"甲","t":"積極參與團體活動"},{"c":"C202","l":"甲","t":"能與同學合作完成任務"},{"c":"C203","l":"甲","t":"能說出自己的感受與想法"},{"c":"C204","l":"甲","t":"能遵守活動規範"},{"c":"C205","l":"甲","t":"能完成學習單並認真反思"},{"c":"C301","l":"乙","t":"能參與活動，可更主動投入"},{"c":"C302","l":"乙","t":"分享時可再勇敢表達"},{"c":"C303","l":"乙","t":"合作時可多聆聽他人意見"},{"c":"C304","l":"乙","t":"學習單大致完成，反思可更深入"},{"c":"C401","l":"丙","t":"參與度待提升"},{"c":"C402","l":"丙","t":"較少與同學分享"},{"c":"C403","l":"丙","t":"小組合作時較被動"},{"c":"C404","l":"丙","t":"活動中需提醒遵守規範"},{"c":"C501","l":"丁","t":"常不參與團體活動，需多鼓勵"},{"c":"C502","l":"丁","t":"與同學相處需學習尊重與溝通"},{"c":"C503","l":"丁","t":"學習單常未完成"}],"資訊":[{"c":"I101","l":"優","t":"電腦操作熟練，能快速完成任務"},{"c":"I102","l":"優","t":"邏輯思考佳，能完成程式設計作品"},{"c":"I103","l":"優","t":"能運用資訊工具蒐集與整理資料"},{"c":"I104","l":"優","t":"自學能力強，能主動探索新功能"},{"c":"I105","l":"優","t":"具有良好的資訊倫理與網路安全觀念"},{"c":"I201","l":"甲","t":"能依步驟完成操作"},{"c":"I202","l":"甲","t":"作品完整，內容用心"},{"c":"I203","l":"甲","t":"上課專心，遵守電腦教室規範"},{"c":"I204","l":"甲","t":"能正確使用鍵盤與滑鼠"},{"c":"I205","l":"甲","t":"能與同學合作完成作品"},{"c":"I301","l":"乙","t":"操作大致熟練，速度可再提升"},{"c":"I302","l":"乙","t":"作品完成，內容可更豐富"},{"c":"I303","l":"乙","t":"在協助下能完成程式任務"},{"c":"I304","l":"乙","t":"打字速度尚待加強"},{"c":"I401","l":"丙","t":"操作待熟練，需多練習"},{"c":"I402","l":"丙","t":"上課易分心於其他網頁或遊戲"},{"c":"I403","l":"丙","t":"作品常未完成"},{"c":"I404","l":"丙","t":"需加強網路安全觀念"},{"c":"I501","l":"丁","t":"基本操作仍不熟悉"},{"c":"I502","l":"丁","t":"未能遵守電腦教室規範"},{"c":"I503","l":"丁","t":"學習意願低，需多引導"}]};
+const bankOf=sub=>{const b=S.banks?.[sub];if(b)return b.length?b:null;return DEFAULT_BANKS[sub]||null};
+const subjects=()=>[...SUBJECTS,...(S.extra||[])];
+const WEAK=new Set([...GROUPS[4][1],...Object.values(SUBJ).flatMap(x=>x[1])]);
+const groupsFor=sub=>sub===HOME||!SUBJ[sub]?GROUPS:[[sub+'表現',SUBJ[sub][0]],GROUPS[0],['期許建議',[...SUBJ[sub][1],...GROUPS[4][1]]]];
+const V=s=>{const v=(s.by??={})[S.subject]??={tags:[],note:'',comment:''};v.tags??=[];v.picks??=[];return v};
+const mk=(seat,name,note='')=>({id:uid(),seat,name,by:{[S.subject]:{tags:[],note,comment:''}}});
+const subjOf=()=>S.subject===HOME?'':S.subject;
+const target=()=>Math.round((+S.lmin+ +S.lmax)/2);
+const pro=()=>S.tone==='客觀專業';
+
+const P={
+ 認真專注:['{p}上課專注認真，總能用心聆聽、仔細思考。','學習時的{p}十分投入，對新知充滿好奇。'],
+ 主動發問:['{p}遇到不懂的地方會主動發問，求知慾強。','課堂上常聽到{p}提出好問題，帶動大家一起思考。'],
+ 作業確實:['{p}的作業總是按時完成、書寫工整。','{p}對待每份作業都很用心，品質穩定。'],
+ 進步明顯:['這學期{p}進步很多，努力有了看得見的成果。','看著{p}一點一滴進步，老師很替{p}高興。'],
+ 成績優異:['{p}學業表現優異，基礎扎實。','{p}各科表現亮眼，學習方法很有效率。'],
+ 富創意:['{p}想法新奇有創意，常帶來令人驚喜的點子。'],
+ 喜愛閱讀:['{p}喜愛閱讀，知識面廣，表達也因此更有內容。'],
+ 有禮貌:['{p}待人有禮，見到師長總會主動問好。'],
+ 負責盡職:['{p}做事負責，交辦的工作都能確實完成。','交給{p}的任務，老師總是很放心。'],
+ 誠實正直:['{p}誠實正直，做錯事也勇於承認。'],
+ 熱心助人:['{p}熱心助人，看到同學需要幫忙總是第一個伸出手。'],
+ 遵守規範:['{p}遵守班級規範，生活作息穩定。'],
+ 人緣佳:['{p}個性開朗，和同學相處融洽。'],
+ 領導力:['{p}具有領導能力，能帶領同學一起完成任務。'],
+ 合群:['分組活動時，{p}能與組員好好合作。'],
+ 文靜溫和:['{p}個性文靜溫和，做事細心穩重。'],
+ 運動:['{p}運動表現出色，在體育課上活力十足。'],
+ 美術:['{p}很有美感，作品常讓人眼睛一亮。'],
+ 音樂:['{p}對音樂充滿熱情，表現令人印象深刻。'],
+ 寫作:['{p}的文字細膩，寫作能力值得肯定。'],
+ 數理:['{p}邏輯清楚，在數理方面很有天分。'],
+ 上課分心:['若上課時能更專注，相信{p}的學習會更上一層樓。'],
+ 作業遲交:['希望{p}能養成按時交作業的好習慣。'],
+ 粗心:['做題時若能再細心一點、多檢查一次，{p}一定能表現得更好。'],
+ 容易急躁:['遇到事情時試著先深呼吸、慢慢來，{p}會處理得更好。'],
+ 較少發言:['期待{p}能更勇敢地在課堂上分享想法。'],
+ 字跡潦草:['若能把字寫得更工整，{p}的作業會更加分。'],
+ 丟三落四:['建議{p}睡前先整理好書包，減少忘記帶東西的情況。']
+};
+const OPEN={
+ you:['{n}，這學期老師看見了你的努力。','{n}，想到你，老師腦中就浮現你認真的樣子。','{n}，這一學期你一步一步長大了。','{n}，又到了期末，來回顧這學期的你吧！','{n}，謝謝你這學期為班上帶來的一切。'],
+ kid:['{n}這學期在校表現穩定，以下是老師的觀察。','這學期{n}在學校成長了不少。','{n}是一個令人欣賞的孩子。'],
+ name:['{n}本學期在校表現良好。','{n}這學期的學習與生活都有所成長。']
+};
+const SHORT={上課分心:'上課再專心些',作業遲交:'作業準時交',粗心:'再細心一點',容易急躁:'遇事慢慢來',較少發言:'多多發言',字跡潦草:'字再工整些',丟三落四:'記得整理書包'};
+const OPEN_S={
+ you:['{n}，這學期在{s}課上，老師看見了你的努力。','{n}，來回顧這學期你在{s}課的表現吧！'],
+ kid:['{n}這學期的{s}學習情形如下。','這學期{n}在{s}課上有不少成長。'],
+ name:['{n}本學期{s}科學習表現良好。','{n}這學期在{s}課上持續成長。']
+};
+const CLOSE_S=['期待{p}下學期在{s}上持續精進！','相信只要持續努力，{p}的{s}會越來越好。','下學期的{s}課，老師繼續期待{p}的表現！'];
+const ADV={參與較被動:'更主動參與活動',錯別字多:'寫完多檢查，減少錯別字',閱讀理解待加強:'多閱讀、多抓文章重點',計算易失誤:'計算時再細心驗算',應用題待加強:'多練習把題意讀清楚',單字待加強:'每天複習一點單字',不敢開口:'更勇敢地開口說英語',實驗時較被動:'實驗時更主動動手',概念待釐清:'把不懂的概念多問多想',記憶內容待加強:'用整理重點的方式幫助記憶',較少參與討論:'多參與課堂討論',較不積極參與:'更積極參與活動',體能待加強:'平時多運動、鍛鍊體能',練習較少:'多花時間練習',上課較被動:'上課更主動投入',作品較少完成:'把每件作品完整完成',用具常忘帶:'記得帶齊上課用具',生活習慣待調整:'把學到的健康習慣用在生活中',上課參與較少:'上課更主動參與',參與度待提升:'更投入每一次活動',分享較少:'多和大家分享想法',操作待熟練:'多動手練習操作',上課易分心:'上課時更專注在課堂任務'};
+const phr=t=>P[t]||(WEAK.has(t)?['若能'+(ADV[t]||'在「'+t+'」上多努力')+'，{p}的{s}一定會更進步。']:['{p}在{s}課上'+t+'，讓老師印象深刻。','在{s}方面，{p}'+t+'，表現值得肯定。']);
+const short=t=>SHORT[t]||ADV[t]||'「'+t+'」再加油';
+const CLOSE=['新的學期，期待{p}繼續保持，迎向更好的自己！','願{p}帶著這份用心，在下學期走得更穩。','老師會一直在旁邊替{p}加油！','保持好奇、保持熱情，下學期見！','老師相信，只要持續努力，{p}一定能有更亮眼的表現。','祝福{p}假期愉快，下學期繼續加油！'];
+const OPEN_PRO={you:['{n}本學期','{n}這學期'],kid:['{n}本學期','{n}這學期'],name:['{n}本學期','{n}這學期']};
+const CLOSE_PRO=['期許下學期持續精進。','宜持續保持良好的學習習慣。','期望下學期能有更好的表現。'];
+
+/* --- template --- */
+function noteS(v){
+  const t=v.note.trim().replace(/[。.！!]+$/,'');if(!t)return '';
+  if(/[，,；;。]/.test(t)||t.length>18||/^(你|孩子|老師|謝謝|很|真|希望|期待)/.test(t))return t+'。';
+  return (pro()?'{p}':pick(['老師特別記得{p}','印象最深的是{p}','{p}']))+t+'，'+(pro()?'表現良好':pick(['表現令人肯定','真的很棒','讓大家印象深刻']))+'。';
+}
+const stem=t=>t.trim().replace(/[。，,.、；;\s]+$/,'').replace(/\s+/g,'，');
+function tplBank(v,bank,f){
+  const items=v.picks.map(c=>bank.find(b=>b.c===c)).filter(Boolean);
+  const subj=x=>/^(你|孩子)/.test(x)?x:'{p}'+x;
+  const g=items.filter(b=>!WEAKLV.has(b.l)).map(b=>stem(b.t)),w=items.filter(b=>WEAKLV.has(b.l)).map(b=>stem(b.t));
+  const T=target();
+  if(T<=40)return f([...g.slice(0,T<=20?1:2),...w.slice(0,1)].map((x,i)=>i?x:subj(x)).join('，')+(T<=20?'。':'，繼續加油！'));
+  let out=pro()?'':pick(OPEN_S[S.person]);
+  if(g.length)out+=g.map((x,i)=>i?x:subj(x)).join('，')+'。';
+  out+=noteS(v);
+  if(w.length)out+=pick(['不過，','另外，','在學習上，','接下來，'])+w.map((x,i)=>i?x:'{p}'+x.replace(/^(需|宜)/,'還需要')).join('；')+'，'+(pro()?'宜持續加強。':pick(['相信只要多加練習，一定能有進步。','這部分老師會陪著{p}一起努力。','期待{p}一步步調整。']));
+  if(!g.length&&!w.length&&!v.note.trim())out+='{p}在{s}課上學習態度穩定。';
+  return f(out+(pro()?pick(CLOSE_PRO):pick(CLOSE_S)));
+}
+function tpl(s){
+  const v=V(s),sub=subjOf(),bank=bankOf(S.subject);
+  const n=s.name||'同學';
+  const p=S.person==='you'?'你':S.person==='kid'?'孩子':n;
+  const f=t=>t.replaceAll('{n}',n).replaceAll('{p}',p).replaceAll('{s}',sub);
+  if(bank)return tplBank(v,bank,f);
+  const T=target(),cap=T<80?2:T<=120?3:T<=170?5:7;
+  const good=v.tags.filter(t=>!WEAK.has(t)).sort(()=>Math.random()-.5);
+  const weak=v.tags.filter(t=>WEAK.has(t));
+  if(T<=25){
+    const g=good.slice(0,T<=12?1:2).join('、');
+    if(T<=12)return g?g+'，'+pick(['繼續加油！','值得肯定！','表現很棒！']):weak.length?short(weak[0])+'！加油':'表現穩定，加油！';
+    if(!g)return weak.length?'表現穩定，'+short(weak[0])+'會更好！':'在校表現穩定，繼續保持！';
+    return g+'，'+(weak.length?short(weak[0])+'會更好！':pick(['表現很棒，繼續加油！','值得肯定，繼續保持！']));
+  }
+  if(T<60){
+    const b=good.length?pick(phr(good[0])):sub?'{p}在{s}課上學習態度穩定。':'{p}在校生活規律，學習態度穩定。';
+    return f(b+(weak.length?short(weak[0])+'會更好，':'')+(pro()?'宜持續努力。':'繼續加油！'));
+  }
+  const g=good.slice(0,cap).map(t=>f(pick(phr(t))));
+  if(!g.length)g.push(f(sub?'{p}在{s}課上學習態度穩定。':'{p}在校生活規律，學習態度穩定。'));
+  const note=f(noteS(v));
+  const w=weak.slice(0,cap>3?2:1).map(t=>f(phr(t)[0]));
+  let open=pro()?'':f(pick((sub?OPEN_S:OPEN)[S.person])),close=f(pro()?pick(CLOSE_PRO):pick(sub?CLOSE_S:CLOSE));
+  const all=()=>open+g.join('')+note+w.join('')+close;
+  while(all().length>S.lmax){
+    if(g.length>1)g.pop();else if(open)open='';else if(w.length>1)w.pop();else if(close)close='';else break;
+  }
+  return all();
+}
+
+/* --- storage --- */
+let saveT;
+const C=()=>S.classes.find(c=>c.id===S.cls)||S.classes[0];
+const snap=()=>{if(S.classes?.length)C().cur=S.cur;const {students,...rest}=S;return rest};
+function setStudents(a){C().students=a;S.students=a}
+function useClass(id){if(S.classes.length)C().cur=S.cur;S.cls=id;const c=C();S.students=c.students;S.cur=c.cur;if(!cur())S.cur=S.students[0]?.id;lastDel=null;renderAll()}
+function newClass(name,students=[]){const c={id:uid(),name,students,cur:students[0]?.id};if(S.isSample){S.classes=S.classes.filter(x=>x.name!=='範例班級');S.isSample=false}S.classes.push(c);return c}
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(snap()))}catch(e){}},300)}
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&(Array.isArray(v.classes)||Array.isArray(v.students)))return v}catch(e){}return null}
+const sample=()=>({subject:HOME,grade:'國小高年級',tone:'親切溫暖',lmin:80,lmax:120,person:'you',mode:'ai',isSample:true,banks:{},extra:[],students:[
+ {id:uid(),seat:'1',name:'王小明',by:{[HOME]:{tags:['主動發問','熱心助人','運動','粗心'],note:'運動會擔任大隊接力最後一棒',comment:''},數學:{tags:[],note:'',comment:'',picks:['521','528','530','517']},國語:{tags:[],note:'',comment:'',picks:['aa002','ab008','ad008']}}},
+ {id:uid(),seat:'2',name:'林小美',by:{[HOME]:{tags:['作業確實','喜愛閱讀','文靜溫和','較少發言'],note:'',comment:''},數學:{tags:[],note:'',comment:'',picks:['512','515','518']},國語:{tags:[],note:'',comment:'',picks:['aa006','aa011','ab005']}}},
+ {id:uid(),seat:'3',name:'陳大同',by:{[HOME]:{tags:['進步明顯','人緣佳','上課分心'],note:'數學從不及格進步到 80 分',comment:''},數學:{tags:[],note:'段考從不及格進步到 80 分',comment:'',picks:['532','520','531']},國語:{tags:[],note:'',comment:'',picks:['ab009','ad006','ae009']}}}
+]});
+
+/* --- helpers --- */
+const cur=()=>S.students.find(s=>s.id===S.cur)||S.students[0];
+const named=()=>S.students.filter(s=>s.name.trim());
+let tt;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1800)}
+async function copy(text,msg){try{await navigator.clipboard.writeText(text);toast(msg);return true}catch(e){toast('無法複製，請手動選取文字');return false}}
+const status=m=>$('#status').textContent=m;
+const open=(m,on)=>$(m).classList.toggle('open',on);
+
+/* --- render --- */
+function renderTop(){
+  $('#subject').innerHTML=subjects().map(x=>{const n=named(),d=n.filter(s=>s.by?.[x]?.comment?.trim()).length;return `<option value="${esc(x)}">${esc(x)}${d?`（${d}/${n.length}）`:''}</option>`}).join('');
+  for(const k of ['subject','grade','person','mode'])$('#'+k).value=S[k];
+  $('#sub').textContent=bankOf(S.subject)?`${S.subject}：從評語庫跨等第勾選，寫成專屬評語`:'點選特質，自動組合成流暢評語';
+}
+function renderRoster(){
+  $('#cls').innerHTML=S.classes.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  $('#cls').value=C().id;
+  const n=named(),d=n.filter(s=>s.by?.[S.subject]?.comment?.trim()).length;
+  $('#pcount').textContent=`${n.length} 人・${S.subject} ${d} 完成`;
+  $('#pfill').style.width=n.length?d/n.length*100+'%':'0';
+  $('#sampleNote').hidden=!S.isSample;
+  const c=cur();
+  $('#roster').innerHTML=S.students.map(s=>{const v=s.by?.[S.subject]||{};const st=v.comment?.trim()?'done':(v.tags?.length||v.picks?.length)?'part':'';
+    return `<li><button class="stu${c&&s.id===c.id?' on':''}" data-id="${esc(s.id)}" aria-current="${c&&s.id===c.id}"><span class="dot ${st}" aria-label="${st==='done'?'已完成':st?'已點選':'未開始'}"></span><span class="seat">${esc(s.seat)}</span><span class="nm">${esc(s.name)||'（未命名）'}</span></button></li>`}).join('');
+}
+const openLv=new Set();
+function renderTags(){
+  const s=cur(),box=$('#tags');
+  if(!s){box.innerHTML=`<div class="empty"><p>還沒有學生。</p><button class="pri" data-act="paste">匯入班級名單</button></div>`;return}
+  const v=V(s),bank=bankOf(S.subject),title=`<div class="ch"><h2>${esc(s.name||'這位學生')} 的${bank?S.subject+'評語':'特質'}</h2><small>${esc(S.subject)}</small></div>`;
+  let groups;
+  if(bank){
+    const hasL=bank.some(b=>b.l);
+    const gs=hasL?LV.map(l=>[l,bank.filter(b=>b.l===l)]).filter(g=>g[1].length):[['評語句子',bank]];
+    groups=`<p class="hint">點等第展開，可跨等第勾選，例如甲的優點加上丙的提醒。${hasL?'橘色為正向、藍色為待加強。':''}</p>`+gs.map(([l,items])=>{const n=items.filter(b=>v.picks.includes(b.c)).length;return `<details class="grp fold${WEAKLV.has(l)?' w':''}" data-l="${esc(l)}"${openLv.has(l)?' open':''}><summary><h3>${esc(l)}${hasL?(WEAKLV.has(l)?'・待加強':l==='乙'?'・一般':'・正向'):''}</h3><span class="badge"${n?'':' hidden'}>已選 ${n}</span><span class="tot">${items.length} 句</span><svg class="i chev"><use href="#i-next"/></svg></summary><div class="chips">${items.map(b=>`<button class="chip long${v.picks.includes(b.c)?' on':''}" data-c="${esc(b.c)}" aria-pressed="${v.picks.includes(b.c)}"><small>${esc(b.c)}</small>${esc(b.t)}</button>`).join('')}</div></details>`}).join('');
+  }else{
+    groups=`<p class="hint">點選標籤，評語欄會自動組合成段落；選「AI 潤飾」再按產生，會寫得更自然、每人不同。</p>`+groupsFor(S.subject).map(([g,ts])=>{const w=ts.every(t=>WEAK.has(t));return `<div class="grp${w?' w':''}"><h3>${esc(g)}</h3><div class="chips">${ts.map(t=>`<button class="chip${WEAK.has(t)?' w':''}${v.tags.includes(t)?' on':''}" data-t="${esc(t)}" aria-pressed="${v.tags.includes(t)}">${esc(t)}</button>`).join('')}</div></div>`}).join('');
+  }
+  box.innerHTML=title+groups;
+}
+function renderEditor(){
+  const s=cur(),dis=!s;
+  for(const id of ['eSeat','eName','eText','eMust','copyOne','gen','undo','del','prevB','nextB'])$('#'+id).disabled=dis;
+  $('#eSubj').textContent=S.subject+'　評語欄';
+  for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',b.dataset.tone===S.tone);
+  $('#lmin').value=S.lmin;$('#lmax').value=S.lmax;
+  if(!s){$('#eSeat').value='';$('#eName').value='';$('#eText').value='';$('#eMust').value='';$('#rew').hidden=true;count();$('#codes').textContent='';return}
+  const v=V(s);
+  $('#eSeat').value=s.seat;$('#eName').value=s.name;
+  if(document.activeElement!==$('#eText'))$('#eText').value=v.comment;
+  $('#undo').hidden=v.prev==null;
+  const useAI=S.mode==='ai'&&ai,edited=v.auto===false&&v.comment.trim();
+  $('#genT').textContent=useAI?(edited?'AI 融合我的修改':v.comment?'AI 重新撰寫':'AI 撰寫'):(v.comment?'重新產生':'產生評語');
+  if(document.activeElement!==$('#eMust'))$('#eMust').value=v.note;
+  $('#eMust').placeholder=subjOf()?'例如：段考進步 15 分；上課常主動上台解題':'例如：謝謝你每天主動幫忙擦黑板；運動會擔任大隊接力最後一棒';
+  $('#rew').hidden=!(useAI&&v.comment.trim());
+  $('#codes').textContent=bankOf(S.subject)&&v.picks.length?`已選 ${v.picks.length} 句・代碼：${v.picks.join(',')}`:'';
+  $('#eHint').textContent=v.auto===false&&v.comment?(useAI?'已手動編輯・AI 會保留你寫的內容':'已手動編輯，點標籤不會覆蓋'):v.auto==='tpl'?'範本自動組合'+(S.mode==='ai'&&ai?'・可按 AI 撰寫潤飾':''):v.auto==='ai'?'AI 撰寫':'';
+  count();
+}
+function count(){
+  const n=$('#eText').value.trim().length,c=$('#cnt');
+  c.textContent=`${n} 字　建議 ${S.lmin}–${S.lmax}`;
+  c.className=!n?'':n>S.lmax?'over':n<S.lmin?'under':'';
+  if(n&&n>S.lmax)c.textContent+=`（多 ${n-S.lmax} 字）`;
+  else if(n&&n<S.lmin)c.textContent+=`（少 ${S.lmin-n} 字）`;
+}
+function renderAll(){renderTop();renderRoster();renderTags();renderEditor();save()}
+const refresh=()=>{renderTop();renderRoster();renderEditor();save()};
+
+/* --- AI --- */
+let ai=null;
+window.claude?.use?.('sample').then(x=>{ai=x;syncMode()}).catch(()=>{});
+function syncMode(){
+  const o=$('#mode option[value=ai]');o.disabled=!ai;
+  o.textContent=ai?'AI 潤飾':'AI 潤飾（連線中…）';
+  if(S)renderEditor();
+}
+if(!window.claude?.use){$('#mode option[value=ai]').textContent='AI 潤飾（僅在 Claude 中可用）'}
+else setTimeout(()=>{if(!ai)$('#mode option[value=ai]').textContent='AI 潤飾（此處無法使用）'},20000);
+
+const STYLE_WARM=['從一個具體的課堂畫面或事蹟寫起','先點出最鮮明的一個特質，再自然延伸到其他表現','像老師寫給學生的一張小卡，帶一點對話感','以這學期的成長與變化為主軸','先肯定，再用一個貼近孩子生活的比喻帶出建議','以老師的期待開頭，再回頭肯定這學期的表現','用學生的一個好習慣或小動作串起整段'];
+const STYLE_PRO=['先總評整體表現，再說明具體能力','以學習態度開頭，接著寫能力表現與建議','以最突出的能力為主軸展開','先寫具體表現，再寫待加強之處與改進方法','以本學期的進步情形為主軸'];
+const REW={swap:'換一種完全不同的說法、開頭與句型，意思不變',warm:'語氣更溫暖、更有人情味，像老師親口對學生說',short:'更精簡扼要，刪去重複與空泛的話，可以少於字數下限',concrete:'描述更具體，把抽象形容改成看得到的行為表現（只用已提供的資料，不可捏造）',hope:'在結尾加入一句具體、可做到的期許'};
+function prompt(batch,opt={}){
+  const who={you:'直接以「你」稱呼學生（寫給學生本人看），開頭可以稱呼學生名字',kid:'寫給家長看，以「孩子」或學生名字稱呼',name:'第三人稱，以學生姓名稱呼'}[S.person];
+  const sub=subjOf(),bank=bankOf(S.subject),mx=+S.lmax,mn=+S.lmin,styles=(pro()?STYLE_PRO:STYLE_WARM).slice().sort(()=>Math.random()-.5);
+  const data=batch.map((s,i)=>{const v=V(s),o={id:s.id,姓名:s.name};
+    if(bank){const it=v.picks.map(c=>bank.find(b=>b.c===c)).filter(Boolean);o.老師勾選的觀察=it.map(b=>(b.l?b.l+'｜':'')+b.t)}
+    else{o.優點=v.tags.filter(t=>!WEAK.has(t));o.待加強=v.tags.filter(t=>WEAK.has(t))}
+    if(v.note.trim())o.老師想加入的內容=v.note.trim();
+    const c=v.comment.trim();
+    if(c&&!opt.fresh&&(opt.instr||v.auto===false))o[v.auto===false?'老師修改過的評語':'目前評語']=c;
+    else if(c)o.上一版評語=c;
+    if(mx>45&&!opt.instr)o.寫法=styles[i%styles.length];
+    return o});
+  return `你是一位台灣${S.grade}的${sub?sub+'科任老師':'導師'}，正在撰寫學期末的${sub?sub+'科':''}學生評語。
+要求：${sub?`
+- 內容聚焦在學生的${sub}科學習表現、上課態度與具體建議，不寫和${sub}無關的生活表現。`:''}
+- 使用繁體中文與台灣學校常用語氣，用詞適合${S.grade}。
+- 語氣：${pro()?'客觀專業，具體描述表現，用詞正式精簡，像成績單上的評語，不用驚嘆號':'親切溫暖，像老師對學生說話，真誠自然，帶著鼓勵'}。
+- 字數：每則 ${mn}–${mx} 字（含標點），絕對不可超過 ${mx} 字。${mx<=25?'只寫一句，不要開頭稱呼與結尾期許。':mx<=45?'一到兩句即可。':''}
+- 稱呼方式：${who}。
+- 先肯定優點，再把「待加強」項目改寫成正向、具體、可做到的建議，不批評、不貼標籤。${bank?`
+- 「老師勾選的觀察」來自學校評語庫，前面標示等第（優、甲為優點，乙為一般，丙、丁為待加強）。同一位學生可能同時有優點與待加強，請整合成一段通順、專屬這位學生的評語，保留每一句的意思，但用自己的話重新組織，不要逐句照抄或列點。`:''}
+- 「老師想加入的內容」是老師親自寫的話，一定要寫進評語，保留原意和關鍵字詞，可以微調語句讓它和上下文自然銜接。
+- 有「老師修改過的評語」時：老師已經親手改過這段評語。請以它為基礎潤飾整合，老師寫進去的句子、事實、想法全部保留，不可刪除或改變意思；只調整語序、補上連接詞、修正錯字或不通順處，讓整段更流暢。${opt.instr?`
+- 這次的改寫要求：${opt.instr}。以「目前評語」或「老師修改過的評語」為基礎改寫，保留所有事實與老師加入的內容。`:''}
+- 有「上一版評語」時：這次要用完全不同的開頭、結構和用詞重新寫，不要沿用上一版的句子。
+- 每位學生有指定的「寫法」時，照著它安排結構，讓全班的評語讀起來不像同一個模板。
+- 少用套話，例如「繼續加油」「更上一層樓」「老師看見了你的努力」「表現令人肯定」「值得肯定」「迎向更好的自己」，整批評語中每一句最多出現一次。
+- 只根據提供的資料撰寫，不要捏造沒提供的具體事件、成績或職務。沒有任何資料時，寫一段簡短、一般性的鼓勵。
+- ${mx<=25?'字數有限時只寫最重要的一兩個特質。':'結尾給予期許，但不要每則都用同樣的句子收尾。'}純文字一段，不要條列、不要表情符號。
+學生資料（JSON）：
+${JSON.stringify(data)}
+只回傳 JSON 陣列，格式：[{"id":"學生id","comment":"評語"}]，每位學生一則。`;
+}
+
+let busy=false;
+function apply(s,text,how){const v=V(s);v.prev=v.comment;v.comment=text;v.auto=how}
+async function generate(targets,opt={}){
+  if(busy||!targets.length)return;
+  S.isSample=false;
+  if(S.mode!=='ai'||!ai){targets.forEach(s=>apply(s,tpl(s),'tpl'));refresh();status(`已用範本產生 ${targets.length} 則`);return}
+  busy=true;
+  const size=5;let done=0;const ids=new Set(targets.map(s=>s.id));
+  const c=cur();if(c&&ids.has(c.id)){$('#eText').classList.add('busy');$('#eText').value=opt.instr?'改寫中…':'撰寫中…';$('#rew').hidden=true}
+  try{
+    for(let i=0;i<targets.length;i+=size){
+      const batch=targets.slice(i,i+size);
+      status(`AI 撰寫中… ${done}/${targets.length}`);
+      let res;
+      try{res=await ai.json(prompt(batch,opt),{modelTier:'default'})}
+      catch(e){
+        if(e?.code==='not_granted'){S.mode='tpl';status('未取得 AI 權限，已改用快速範本')}
+        else if(e?.code==='rate_limited')status('AI 使用太頻繁，請稍後再試，或改用快速範本');
+        else status('AI 產生失敗，請再試一次');
+        return;
+      }
+      const map=new Map((Array.isArray(res)?res:[]).map(r=>[String(r?.id),String(r?.comment??'').trim()]));
+      for(const s of batch){const t=map.get(s.id);if(t)apply(s,t,'ai')}
+      done+=batch.length;
+      $('#prog').style.width=(done/targets.length*100)+'%';
+      renderRoster();renderTop();
+    }
+    status(`已完成 ${done} 則評語`);
+  }finally{busy=false;$('#eText').classList.remove('busy');refresh();setTimeout(()=>$('#prog').style.width='0',800)}
+}
+
+/* --- interactions --- */
+function select(id){S.cur=id;renderRoster();renderTags();renderEditor();save();
+  const b=$(`#roster [data-id="${CSS.escape(id)}"]`);b?.scrollIntoView({block:'nearest'})}
+function step(d){const i=S.students.indexOf(cur());const n=S.students[i+d];if(n)select(n.id);else toast(d>0?'已經是最後一位':'已經是第一位')}
+function autoCompose(s){const v=V(s);if(!v.comment.trim()||v.auto==='tpl'){v.comment=(v.tags.length||v.picks.length||v.note.trim())?tpl(s):'';v.auto=v.comment?'tpl':undefined}}
+
+$('#roster').addEventListener('click',e=>{const b=e.target.closest('.stu');if(b)select(b.dataset.id)});
+$('#tags').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.act==='paste')return $('#paste').click();
+  const s=cur();if(!s)return;const v=V(s);
+  if(b.dataset.t){const t=b.dataset.t;v.tags=v.tags.includes(t)?v.tags.filter(x=>x!==t):[...v.tags,t]}
+  else if(b.dataset.c){const c=b.dataset.c;v.picks=v.picks.includes(c)?v.picks.filter(x=>x!==c):[...v.picks,c]}
+  else return;
+  b.classList.toggle('on');b.setAttribute('aria-pressed',b.classList.contains('on'));
+  const fd=b.closest('details');if(fd){const n=fd.querySelectorAll('.chip.on').length,bd=fd.querySelector('.badge');bd.textContent='已選 '+n;bd.hidden=!n}
+  S.isSample=false;autoCompose(s);refresh();
+});
+$('#tags').addEventListener('toggle',e=>{const d=e.target;if(d.matches?.('details[data-l]'))d.open?openLv.add(d.dataset.l):openLv.delete(d.dataset.l)},true);
+$('#tags').addEventListener('input',e=>{if(e.target.id!=='note')return;const s=cur();if(!s)return;V(s).note=e.target.value;save()});
+$('#tags').addEventListener('change',e=>{if(e.target.id!=='note')return;const s=cur();if(!s)return;autoCompose(s);refresh()});
+$('#eText').addEventListener('input',e=>{const s=cur();if(!s)return;const v=V(s);v.comment=e.target.value;v.auto=false;count();renderRoster();save()});
+$('#eText').addEventListener('blur',()=>{renderTop();renderEditor()});
+$('#eName').addEventListener('input',e=>{const s=cur();if(!s)return;s.name=e.target.value;S.isSample=false;renderRoster();save()});
+$('#eName').addEventListener('change',()=>{renderTop();renderTags()});
+$('#eSeat').addEventListener('input',e=>{const s=cur();if(!s)return;s.seat=e.target.value;renderRoster();save()});
+$('#gen').onclick=()=>{const s=cur();if(s)generate([s])};
+$('#rew').addEventListener('click',e=>{const b=e.target.closest('button');const s=cur();if(!b||!s||busy)return;
+  const r=b.dataset.r;generate([s],r==='fresh'?{fresh:true}:{instr:REW[r]})});
+$('#eMust').addEventListener('input',e=>{const s=cur();if(!s)return;V(s).note=e.target.value;save()});
+$('#eMust').addEventListener('change',()=>{const s=cur();if(!s)return;autoCompose(s);refresh()});
+$('#undo').onclick=()=>{const s=cur();if(!s)return;const v=V(s);v.comment=v.prev??'';delete v.prev;v.auto=false;refresh()};
+$('#copyOne').onclick=async()=>{const s=cur();if(!s)return;const t=V(s).comment.trim();if(!t)return toast('這位學生還沒有評語');
+  if(await copy(t,`已複製 ${s.name||'這位學生'} 的評語`)&&S.autoNext){const i=S.students.indexOf(s);if(S.students[i+1])select(S.students[i+1].id)}};
+$('#autoNext').addEventListener('change',e=>{S.autoNext=e.target.checked;save()});
+$('#prevB').onclick=()=>step(-1);$('#nextB').onclick=()=>step(1);
+let lastDel=null;
+$('#del').onclick=()=>{const s=cur();if(!s)return;const i=S.students.indexOf(s);S.students.splice(i,1);lastDel={s,i};S.cur=(S.students[i]||S.students[i-1])?.id;renderAll();toast('已刪除，按 Ctrl+Z 可復原')};
+for(const b of document.querySelectorAll('.seg button'))b.onclick=()=>{S.tone=b.dataset.tone;renderEditor();save()};
+function setLen(a,b){a=Math.max(5,Math.round(+a||0));b=Math.max(a,Math.round(+b||0));S.lmin=a;S.lmax=b;$('#preset').value='';renderEditor();save()}
+$('#lmin').addEventListener('change',e=>setLen(e.target.value,S.lmax));
+$('#lmax').addEventListener('change',e=>setLen(S.lmin,e.target.value));
+$('#preset').addEventListener('change',e=>{if(e.target.value){const [a,b]=e.target.value.split('-');setLen(a,b)}});
+for(const k of ['grade','person','mode'])$('#'+k).addEventListener('change',e=>{S[k]=e.target.value;renderEditor();save()});
+$('#subject').addEventListener('change',e=>{if(busy){e.target.value=S.subject;return toast('AI 撰寫中，完成後再切換科目')}S.subject=e.target.value;status('');renderAll();toast('切換到「'+S.subject+'」')});
+
+addEventListener('keydown',e=>{
+  if(e.altKey&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();step(e.key==='ArrowDown'?1:-1)}
+  else if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();$('#gen').click()}
+  else if((e.ctrlKey||e.metaKey)&&e.key==='z'&&lastDel&&!e.target.closest('input,textarea')){S.students.splice(lastDel.i,0,lastDel.s);S.cur=lastDel.s.id;lastDel=null;renderAll();toast('已復原')}
+  else if(e.key==='Escape'){open('#dm',false);open('#pm',false);open('#cm',false);open('#km',false);if($('#bm').classList.contains('open')){open('#bm',false);renderAll()}}
+});
+
+$('#genAll').onclick=()=>{const t=named();if(!t.length)return toast('請先輸入學生姓名');generate(t)};
+$('#add').onclick=()=>{
+  const seat=String(Math.max(0,...S.students.map(s=>+s.seat||0))+1);
+  const s=mk(seat,'');if(S.isSample){S.isSample=false}
+  S.students.push(s);S.cur=s.id;renderAll();$('#eName').focus();
+};
+$('#copyAll').onclick=()=>{
+  const bk=!!bankOf(S.subject);
+  const rows=named().map(s=>{const v=s.by?.[S.subject]||{};return [s.seat,s.name,...(bk?[(v.picks||[]).join(',')]:[]),(v.comment||'').replace(/\s*\n\s*/g,'')].join('\t')});
+  if(!rows.length)return toast('還沒有學生');
+  copy([['座號','姓名',...(bk?['代碼']:[]),S.subject].join('\t'),...rows].join('\n'),`已複製「${C().name}」${rows.length} 位的${S.subject}，可直接貼到 Excel`);
+};
+$('#copyEvery').onclick=()=>{
+  const st=named(),subs=subjects().filter(sub=>st.some(s=>s.by?.[sub]?.comment?.trim()));
+  if(!subs.length)return toast('還沒有任何評語');
+  const rows=st.map(s=>[s.seat,s.name,...subs.map(sub=>(s.by?.[sub]?.comment||'').replace(/\s*\n\s*/g,''))].join('\t'));
+  copy([['座號','姓名',...subs].join('\t'),...rows].join('\n'),`已複製「${C().name}」${subs.length} 科總表，可直接貼到 Excel`);
+};
+
+/* --- roster import --- */
+function syncTo(){$('#pmCls').hidden=$('#pmTo').value!=='new'}
+$('#paste').onclick=()=>{
+  $('#pmTo').options[0].textContent=`目前班級（${C().name}）`;
+  $('#pmTo').value=(S.students.length&&!S.isSample)?'new':'cur';syncTo();
+  $('#pmInfo').textContent='支援 Excel、Word（.docx）、CSV、文字檔。一次選多個檔案，會自動一個檔案建一個班級';
+  open('#pm',true);$('#pmText').focus()};
+$('#pmTo').addEventListener('change',syncTo);
+function linesToStudents(lines,next){
+  return lines.map(l=>{
+    const c=l.split(/\t|,|，/).map(x=>x.trim());
+    let seat='',name='',note='';
+    if(c.length>1&&/^\d+$/.test(c[0])){seat=c[0];name=c[1];note=c.slice(2).filter(Boolean).join('，')}
+    else{const m=l.match(/^(\d+)[\s.、]+(.+)$/);if(m){seat=m[1];name=m[2].trim()}else{name=c[0];note=c.slice(1).filter(Boolean).join('，')}}
+    return mk(seat||String(++next),name,note);
+  }).filter(s=>s.name&&s.name!=='姓名');
+}
+$('#pmCancel').onclick=()=>open('#pm',false);
+$('#pmOk').onclick=()=>{
+  const lines=$('#pmText').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  if($('#pmTo').value==='new'){
+    const add=linesToStudents(lines,0);
+    const c=newClass($('#pmCls').value.trim()||`班級 ${S.classes.length+1}`,add);
+    $('#pmText').value='';$('#pmCls').value='';open('#pm',false);useClass(c.id);toast(`已建立「${c.name}」，${add.length} 位學生`);return;
+  }
+  let next=Math.max(0,...S.students.map(s=>+s.seat||0));
+  if(S.isSample){setStudents([]);S.isSample=false;C().name='我的班級';next=0}
+  const add=linesToStudents(lines,next);
+  S.students.push(...add);if(add[0]&&!S.students.find(s=>s.id===S.cur))S.cur=add[0].id;
+  $('#pmText').value='';open('#pm',false);renderAll();toast(`已加入 ${add.length} 位學生到「${C().name}」`);
+};
+$('#clear').onclick=()=>{$('#cmT').textContent=`清空「${C().name}」的學生？`;open('#cm',true)};
+$('#cmCancel').onclick=()=>open('#cm',false);
+$('#cmOk').onclick=()=>{setStudents([]);S.isSample=false;S.cur=null;open('#cm',false);renderAll()};
+/* --- classes --- */
+let kmMode='new',kmArm=false;
+function openKm(mode){kmMode=mode;kmArm=false;
+  $('#kmT').textContent=mode==='new'?'新增班級':'班級設定';
+  $('#kmName').value=mode==='new'?'':C().name;
+  $('#kmDel').hidden=mode==='new'||S.classes.length<2;$('#kmDel').textContent='刪除這個班級';
+  open('#km',true);$('#kmName').focus()}
+$('#clsAdd').onclick=()=>openKm('new');
+$('#clsEdit').onclick=()=>openKm('edit');
+$('#kmCancel').onclick=()=>open('#km',false);
+$('#kmOk').onclick=()=>{const n=$('#kmName').value.trim();if(!n)return $('#kmName').focus();
+  if(kmMode==='new'){const c=newClass(n);open('#km',false);useClass(c.id);toast(`已新增「${n}」，可以匯入名單`)}
+  else{C().name=n;open('#km',false);renderAll()}};
+$('#kmName').addEventListener('keydown',e=>{if(e.key==='Enter')$('#kmOk').click()});
+$('#kmDel').onclick=()=>{
+  if(!kmArm){kmArm=true;$('#kmDel').textContent=`確定刪除「${C().name}」和所有評語？`;return}
+  const gone=C().name;S.classes=S.classes.filter(c=>c.id!==S.cls);S.cls=null;open('#km',false);useClass(S.classes[0].id);toast(`已刪除「${gone}」`)};
+$('#cls').addEventListener('change',e=>{if(busy){e.target.value=S.cls;return toast('AI 撰寫中，完成後再切換班級')}useClass(e.target.value);toast('切換到「'+C().name+'」')});
+for(const m of ['#pm','#cm','#km'])$(m).addEventListener('click',e=>{if(e.target===e.currentTarget)open(m,false)});
+$('#bm').addEventListener('click',e=>{if(e.target===e.currentTarget){open('#bm',false);renderAll()}});
+
+/* --- file reading --- */
+const loadLib=(src,name)=>new Promise((ok,no)=>{if(window[name])return ok(window[name]);const s=document.createElement('script');s.src=src;s.onload=()=>ok(window[name]);s.onerror=no;document.head.append(s)});
+const loadXLSX=()=>loadLib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','XLSX');
+const loadMammoth=()=>loadLib('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js','mammoth');
+function decode(buf){const u=new TextDecoder('utf-8').decode(buf);if(!u.includes('\uFFFD'))return u.replace(/^\uFEFF/,'');try{return new TextDecoder('big5').decode(buf)}catch(e){return u}}
+function csvRows(t){
+  const rows=[];let r=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch==='"')q=true;
+    else if(ch===','||ch==='\t'){r.push(f);f=''}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(f);rows.push(r);r=[];f=''}
+    else f+=ch}
+  r.push(f);rows.push(r);return rows;
+}
+function toLines(rows){
+  rows=rows.map(r=>r.map(x=>String(x??'').replace(/[\t\r\n]+/g,' ').trim())).filter(r=>r.some(Boolean));
+  const hi=rows.findIndex(r=>r.some(x=>/姓名|名字/.test(x)));
+  let seat=-1,name=-1,note=-1,body=rows;
+  if(hi>-1){const h=rows[hi];name=h.findIndex(x=>/姓名|名字/.test(x));seat=h.findIndex(x=>/座號|號碼|學號|^編號$/.test(x));note=h.findIndex(x=>/備註|事蹟|說明/.test(x));body=rows.slice(hi+1)}
+  else{const w=Math.max(...rows.map(r=>r.length));const num=i=>rows.every(r=>/^\d*$/.test(r[i]??''));for(let i=0;i<w;i++){if(num(i)){if(seat<0)seat=i}else if(name<0)name=i}}
+  return body.map(r=>[seat>-1?r[seat]:'',r[name]??'',note>-1?r[note]:''].map(x=>x??'')).filter(r=>r[1]).map(r=>(r[0]?r[0]+'\t':'')+r[1]+(r[2]?'\t'+r[2]:''));
+}
+async function readRows(f,info,forBank){
+  const buf=await f.arrayBuffer();
+  if(/\.(xlsx|xls)$/i.test(f.name)){
+    info.textContent='載入 Excel 讀取器…';const X=await loadXLSX();
+    const wb=X.read(buf,{type:'array'});
+    return X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});
+  }
+  if(/\.docx$/i.test(f.name)){
+    info.textContent='載入 Word 讀取器…';const M=await loadMammoth();
+    const {value}=await M.convertToHtml({arrayBuffer:buf});
+    const doc=new DOMParser().parseFromString(value,'text/html');
+    const tables=[...doc.querySelectorAll('table')].map(t=>[...t.rows].map(tr=>[...tr.cells].map(c=>c.textContent)));
+    const rows=forBank?(tables.length?tables.flat():null):tables.find(t=>t.some(r=>r.some(x=>/姓名|名字/.test(x))))||tables.sort((a,b)=>b.length-a.length)[0];
+    return rows||[...doc.querySelectorAll('p,li')].map(p=>p.textContent.split(/\t|,|，|\s{2,}/));
+  }
+  if(/\.doc$/i.test(f.name))throw 'doc';
+  return csvRows(decode(buf));
+}
+function dropZone(zone,fn){
+  for(const t of ['dragenter','dragover'])zone.addEventListener(t,e=>{e.preventDefault();zone.classList.add('over')});
+  for(const t of ['dragleave','drop'])zone.addEventListener(t,e=>{e.preventDefault();zone.classList.remove('over')});
+  zone.addEventListener('drop',e=>fn(e.dataTransfer.files));
+}
+const base=n=>n.replace(/\.[^.]+$/,'').trim();
+async function importFiles(fs){
+  fs=[...(fs||[])];if(!fs.length)return;
+  if(fs.length===1)return importFile(fs[0]);
+  const info=$('#pmInfo');let made=[],bad=[];
+  for(const f of fs){
+    info.textContent=`讀取「${f.name}」…`;
+    try{const st=linesToStudents(toLines(await readRows(f,info)),0);if(st.length)made.push(newClass(base(f.name),st));else bad.push(f.name)}
+    catch(e){bad.push(f.name)}
+  }
+  $('#pmFile').value='';
+  if(made.length){open('#pm',false);useClass(made[0].id);toast(`已建立 ${made.length} 個班級`+(bad.length?`，${bad.length} 個檔案讀不到名單`:''))}
+  else info.textContent='這些檔案都找不到學生姓名，請確認內容';
+}
+async function importFile(f){
+  if(!f)return;const info=$('#pmInfo');info.textContent='讀取中…';
+  if($('#pmTo').value==='new'&&!$('#pmCls').value.trim())$('#pmCls').value=base(f.name);
+  try{
+    const lines=toLines(await readRows(f,info));
+    if(!lines.length)info.textContent='找不到學生姓名，請確認檔案內容';
+    else{const ta=$('#pmText');ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+lines.join('\n');info.textContent=`已從「${f.name}」讀到 ${lines.length} 位，確認後按「加入名單」`}
+  }catch(e){info.textContent=e==='doc'?'舊版 .doc 無法讀取，請在 Word 另存為 .docx 再匯入':'無法讀取這個檔案，請改用 .xlsx、.docx 或 .csv'}
+  $('#pmFile').value='';
+}
+$('#pmFile').addEventListener('change',e=>importFiles(e.target.files));
+dropZone($('#pmDrop'),importFiles);
+$('#pmText').addEventListener('dragover',e=>e.preventDefault());
+$('#pmText').addEventListener('drop',e=>{if(e.dataTransfer.files.length){e.preventDefault();importFiles(e.dataTransfer.files)}});
+
+/* --- backup --- */
+const backup=()=>JSON.stringify({app:'final-comments',ver:1,at:new Date().toLocaleString('zh-TW'),data:snap()});
+$('#backupBtn').onclick=()=>{$('#dmInfo').textContent='也可以把複製的備份貼到下方';open('#dm',true)};
+$('#dmCancel').onclick=()=>open('#dm',false);
+$('#dm').addEventListener('click',e=>{if(e.target===e.currentTarget)open('#dm',false)});
+$('#dmCopy').onclick=()=>copy(backup(),`已複製備份（${S.classes.length} 個班級），到新的地方按「備份」→ 貼上 → 還原`);
+let dl=null;window.claude?.use?.('downloads').then(x=>dl=x).catch(()=>{});
+$('#dmFileOut').onclick=async()=>{
+  const d0=new Date(),fn=`期末評語備份-${d0.getFullYear()}${String(d0.getMonth()+1).padStart(2,'0')}${String(d0.getDate()).padStart(2,'0')}.json`;
+  if(dl){try{await dl.save({filename:fn,data:backup()});toast('已下載備份檔')}catch(e){toast('沒有下載，可改用「複製備份」')}return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));
+    const d=new Date();a.download=`期末評語備份-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
+    document.body.append(a);a.click();a.remove();toast('已下載備份檔（若沒有出現，請改用「複製備份」）')}
+  catch(e){toast('這裡無法下載，請改用「複製備份」')}};
+function restore(text){
+  let o;try{o=JSON.parse(text)}catch(e){return toast('內容不是有效的備份')}
+  const d=o?.app==='final-comments'?o.data:o;
+  const cls=Array.isArray(d?.classes)?d.classes:Array.isArray(d?.students)?[{id:uid(),name:'匯入的班級',students:d.students}]:null;
+  if(!cls)return toast('找不到班級資料，請確認貼上的是備份內容');
+  if(S.isSample){S.classes=S.classes.filter(c=>c.name!=='範例班級');S.isSample=false}
+  let n=0;
+  for(const c of cls){if(!Array.isArray(c.students))continue;const i=S.classes.findIndex(x=>x.id===c.id);if(i>-1)S.classes[i]=c;else S.classes.push({...c,id:c.id||uid()});n++}
+  Object.assign(S.banks,d.banks||{});for(const x of d.extra||[])if(!S.extra.includes(x))S.extra.push(x);
+  if(!S.classes.length)return toast('備份裡沒有班級');
+  $('#dmText').value='';open('#dm',false);S.cls=null;useClass((cls.find(c=>S.classes.some(x=>x.id===c.id))||S.classes[0]).id);
+  toast(`已還原 ${n} 個班級`);
+}
+$('#dmOk').onclick=()=>{const t=$('#dmText').value.trim();if(!t)return toast('請先貼上備份內容或選擇備份檔');restore(t)};
+async function loadBackup(fs){const f=fs?.[0];if(!f)return;try{restore(await f.text())}catch(e){toast('無法讀取這個檔案')}$('#dmFile').value=''}
+$('#dmFile').addEventListener('change',e=>loadBackup(e.target.files));
+dropZone($('#dmDrop'),loadBackup);
+
+/* --- comment bank --- */
+function parseBank(rows){
+  const out=[],seen=new Set();
+  for(const r of rows){
+    const c=r.map(x=>String(x??'').trim());
+    for(let i=0;i<c.length;i++){
+      if(!/^[A-Za-z]{0,4}\d{1,6}(\.0)?$/.test(c[i]))continue;
+      let j=i+1,l='';
+      if(/^(優|甲|乙|丙|丁)$/.test(c[j]||'')){l=c[j];j++}
+      const t=(c[j]||'').replace(/\s+/g,' ').trim(),code=c[i].replace(/\.0$/,'');
+      if(t.length>=3&&!/^[;；]/.test(t)&&!/^(代號|評語)/.test(t)&&!seen.has(code)){out.push({c:code,l,t});seen.add(code);i=j}
+    }
+  }
+  return out;
+}
+function bankUI(){
+  const sub=S.subject,b=bankOf(sub);
+  $('#bmT').textContent='評語庫：'+sub;
+  $('#bmInfo').textContent=b?`目前 ${b.length} 句`+(S.banks?.[sub]?'（匯入的評語庫）':sub==='數學'?'（你提供的數學評語，原檔沒有等第，已依內容初步分到優～丁）':sub==='國語'?'（你提供的國語評語）':'（參考各校評語與課綱整理的範本，可匯入學校的評語代碼檔取代）'):'這科目前沒有評語庫，使用特質標籤產生評語';
+  $('#bmList').innerHTML=b?`<table>${b.map(x=>`<tr><td>${esc(x.c)}</td><td>${esc(x.l)}</td><td>${esc(x.t)}</td></tr>`).join('')}</table>`:'';
+  $('#bmList').hidden=!b;$('#bmReset').hidden=!S.banks?.[sub];$('#bmClear').hidden=!b;
+}
+$('#bankBtn').onclick=()=>{bankUI();open('#bm',true)};
+$('#bmClose').onclick=()=>{open('#bm',false);renderAll()};
+$('#bmReset').onclick=()=>{delete S.banks[S.subject];bankUI();save()};
+$('#bmClear').onclick=()=>{S.banks[S.subject]=[];bankUI();save()};
+$('#bmAdd').onclick=()=>{const n=$('#bmNew').value.trim();if(!n)return;if(!subjects().includes(n))S.extra.push(n);S.subject=n;$('#bmNew').value='';renderTop();bankUI();save();toast('已新增科目「'+n+'」')};
+async function importBank(f){
+  if(!f)return;const info=$('#bmInfo');info.textContent='讀取中…';
+  try{
+    const b=parseBank(await readRows(f,info,true));
+    if(!b.length)info.textContent='找不到「代號＋評語」的格式，請確認檔案內容';
+    else{S.banks[S.subject]=b;save();bankUI();info.textContent=`已從「${f.name}」匯入 ${b.length} 句`+(b.some(x=>x.l)?'（含等第）':'')}
+  }catch(e){info.textContent=e==='doc'?'舊版 .doc 無法讀取，請另存為 .docx':'無法讀取這個檔案，請改用 .xlsx、.docx 或 .csv'}
+  $('#bmFile').value='';
+}
+$('#bmFile').addEventListener('change',e=>importBank(e.target.files[0]));
+dropZone($('#bmDrop'),fs=>importBank(fs[0]));
+
+addEventListener('claude:export',e=>e.detail.setRows('#roster',S.students.map(s=>{const v=s.by?.[S.subject]||{tags:[],note:'',comment:''};return {座號:s.seat,姓名:s.name,科目:S.subject,特質:(v.tags||[]).join('、'),具體事蹟:v.note,評語:v.comment}})));
+
+const fitH=()=>document.documentElement.style.setProperty('--hh',$('.top').offsetHeight+'px');
+new ResizeObserver(fitH).observe($('.top'));
+
+function start(d){
+  S=(d&&(Array.isArray(d.classes)||Array.isArray(d.students))?d:null)||load()||sample();
+  if(!Array.isArray(S.classes)||!S.classes.length){S.classes=[{id:uid(),name:S.isSample?'範例班級':'我的班級',students:S.students||[],cur:S.cur}]}
+  if(!S.classes.find(c=>c.id===S.cls))S.cls=S.classes[0].id;
+  S.students=C().students;S.cur=C().cur??S.cur;
+  S.subject??=HOME;S.banks??={};S.extra??=[];
+  if(S.lmin==null){const L=+S.len||100;S.lmin=Math.round(L*.8);S.lmax=Math.round(L*1.2)}
+  if(S.tone!=='客觀專業')S.tone='親切溫暖';
+  for(const c of S.classes)for(const s of c.students)if(!s.by){s.by={[HOME]:{tags:s.tags||[],note:s.note||'',comment:s.comment||''}};delete s.tags;delete s.note;delete s.comment;delete s.prev}
+  if(!subjects().includes(S.subject))S.subject=HOME;
+  if(!window.claude?.use)S.mode='tpl';
+  if(!cur())S.cur=S.students[0]?.id;else S.cur=cur().id;
+  $('#autoNext').checked=!!S.autoNext;
+  renderAll();syncMode();
+}
+window.claude?.hot?.snapshot?.(()=>S&&snap());
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
